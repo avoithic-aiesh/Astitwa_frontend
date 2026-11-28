@@ -7,7 +7,7 @@ import {
   ClockIcon,
   ChevronRightIcon,
   CheckCircle2Icon,
-} from "@/Components/dashboard/icons/AdminIcons";
+} from "@/components/dashboard/icons/AdminIcons";
 import type { PendingActionItem } from "@/types/dashboard-admin";
 
 interface PendingActionsSectionProps {

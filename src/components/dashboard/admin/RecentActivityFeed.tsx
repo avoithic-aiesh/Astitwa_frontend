@@ -7,7 +7,7 @@ import {
   SendIcon,
   CalendarDaysIcon,
   ClockIcon,
-} from "@/Components/dashboard/icons/AdminIcons";
+} from "@/components/dashboard/icons/AdminIcons";
 import type { RecentActivityItem } from "@/types/dashboard-admin";
 
 interface RecentActivityFeedProps {

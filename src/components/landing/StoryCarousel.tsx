@@ -65,18 +65,6 @@ const SLIDES: Slide[] = [
     metaPrimary: "Instant RSVP & Tracking",
     metaSecondary: "Always in My Events",
   },
-  {
-    tag: "CHECKED IN",
-    titlePrefix: "Show up and ",
-    titleHighlight: "be part of it",
-    description:
-      "Arrive at the courtyard or auditorium, check in seamlessly, and celebrate culture with your community.",
-    image: "/images/event-concert.jpg",
-    imageAlt: "Warmly lit intimate live acoustic concert stage",
-    badgeText: "Live Experience",
-    metaPrimary: "Community & Connection",
-    metaSecondary: "Memorable local moments",
-  },
 ];
 
 const SLIDE_INTERVAL_MS = 3000;

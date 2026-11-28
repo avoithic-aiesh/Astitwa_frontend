@@ -6,7 +6,7 @@ import {
   ClockIcon,
   PlusIcon,
   FilterIcon,
-} from "@/Components/dashboard/icons/AdminIcons";
+} from "@/components/dashboard/icons/AdminIcons";
 import { mockTeamTasks } from "@/data/mockDashboardData";
 import type { TeamTaskItem } from "@/types/dashboard-admin";
 

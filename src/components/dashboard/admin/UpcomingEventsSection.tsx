@@ -7,7 +7,7 @@ import {
   PlusIcon,
   TicketIcon,
   ChevronRightIcon,
-} from "@/Components/dashboard/icons/AdminIcons";
+} from "@/components/dashboard/icons/AdminIcons";
 import type { UpcomingEventItem } from "@/types/dashboard-admin";
 
 interface UpcomingEventsSectionProps {

@@ -1,10 +1,20 @@
-
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import Image from "next/image";
 import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import {
+  CalendarDays,
+  CheckCircle2,
+  Clock,
+  Loader2,
+  MapPin,
+  Tag,
+  X,
+} from "lucide-react";
 
-import { useAuth } from "@/Components/auth/AuthContext";
+import { useAuth } from "@/components/auth/AuthContext";
 
 import {
   getEvent,
@@ -13,12 +23,13 @@ import {
   cancelRegistration,
 } from "@/lib/events";
 
-import { formatDateTime } from "@/lib/format";
+import { formatLongDate, formatTimeRange } from "@/lib/format";
 import type { Event } from "@/lib/types";
 
-import StatusBadge from "@/Components/events/StatusBadge";
-import LoadingState from "@/Components/common/LoadingState";
-import PageContainer from "@/Components/common/PageContainer";
+import StatusBadge from "@/components/events/StatusBadge";
+import { getEventCover } from "@/components/events/EventCard";
+import LoadingState from "@/components/common/LoadingState";
+import PageContainer from "@/components/common/PageContainer";
 
 type Props = {
   id: string;
@@ -26,6 +37,9 @@ type Props = {
 
 export default function EventDetailsClient({ id }: Props) {
   const { user, loading: authLoading } = useAuth();
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const wantsRegister = searchParams.get("register") === "1";
 
   const [event, setEvent] = useState<Event | null>(null);
   const [loading, setLoading] = useState(true);
@@ -34,9 +48,26 @@ export default function EventDetailsClient({ id }: Props) {
   const [isRegistered, setIsRegistered] = useState(false);
   const [registrationCheckFailed, setRegistrationCheckFailed] = useState(false);
 
+  const [showForm, setShowForm] = useState(false);
+  const [confirmed, setConfirmed] = useState(false);
+  const [formError, setFormError] = useState("");
+  // Optional extras. The backend has no place to store these yet, so they are
+  // validated here but not sent with the registration.
+  // null = untouched, so the field shows the account value.
+  const [name, setName] = useState<string | null>(null);
+  const [email, setEmail] = useState<string | null>(null);
+  const [nameError, setNameError] = useState("");
+  const [emailError, setEmailError] = useState("");
+  const [phone, setPhone] = useState("");
+  const [notes, setNotes] = useState("");
+  const [phoneError, setPhoneError] = useState("");
+
   const [actionLoading, setActionLoading] = useState(false);
   const [actionError, setActionError] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
+
+  // Opens the form once after returning from login (?register=1).
+  const autoOpened = useRef(false);
 
   const loadDetails = useCallback(async () => {
     setLoading(true);
@@ -91,28 +122,122 @@ export default function EventDetailsClient({ id }: Props) {
     };
   }, [authLoading, loadDetails]);
 
-  async function handleRegistration() {
-    if (!event || !user || registrationCheckFailed) return;
+  // After login, show the registration form automatically.
+  useEffect(() => {
+    if (!wantsRegister || autoOpened.current) return;
+    if (loading || authLoading || !event || !user) return;
+    if (registrationCheckFailed) return;
+
+    autoOpened.current = true;
+    if (!isRegistered) setShowForm(true);
+    router.replace(`/events/${id}`, { scroll: false });
+  }, [
+    wantsRegister,
+    loading,
+    authLoading,
+    event,
+    user,
+    isRegistered,
+    registrationCheckFailed,
+    id,
+    router,
+  ]);
+
+  function closeForm() {
+    setShowForm(false);
+    setFormError("");
+  }
+
+  // Modal: close on Escape and lock page scroll while open.
+  const modalOpen = showForm && !!user && !isRegistered;
+  useEffect(() => {
+    if (!modalOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !actionLoading) closeForm();
+    };
+    document.addEventListener("keydown", onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = prev;
+    };
+  }, [modalOpen, actionLoading]);
+
+  function handleRegisterClick() {
+    setSuccessMessage("");
+    setActionError("");
+
+    if (!user) {
+      const next = `/events/${id}?register=1`;
+      router.push(`/login?next=${encodeURIComponent(next)}`);
+      return;
+    }
+
+    setShowForm(true);
+  }
+
+  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (!event || !user) return;
+
+    const nameValue = (name ?? user.fullName).trim();
+    const emailValue = (email ?? user.email).trim();
+    const nameInvalid = nameValue.length < 2;
+    const emailInvalid = !/^\S+@\S+\.\S+$/.test(emailValue);
+    setNameError(nameInvalid ? "Enter your name." : "");
+    setEmailError(emailInvalid ? "Enter a valid email address." : "");
+
+    const phoneValue = phone.trim();
+    const phoneInvalid = phoneValue !== "" && !/^\+?[0-9\s-]{7,15}$/.test(phoneValue);
+    setPhoneError(phoneInvalid ? "Enter a valid phone number." : "");
+    setFormError(confirmed ? "" : "Please confirm your details to continue.");
+
+    if (nameInvalid || emailInvalid || phoneInvalid || !confirmed) return;
 
     setActionLoading(true);
     setActionError("");
     setSuccessMessage("");
 
     try {
-      if (isRegistered) {
-        await cancelRegistration(event.id);
-        setIsRegistered(false);
-        setSuccessMessage("Your registration has been cancelled successfully.");
-      } else {
-        await registerForEvent(event.id);
+      await registerForEvent(event.id);
+      setIsRegistered(true);
+      setShowForm(false);
+      setConfirmed(false);
+      setName(null);
+      setEmail(null);
+      setPhone("");
+      setNotes("");
+      setSuccessMessage("You have successfully registered for this event.");
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : "Unable to process your registration.";
+
+      if (/already registered/i.test(message)) {
         setIsRegistered(true);
-        setSuccessMessage("You have successfully registered for this event.");
+        setShowForm(false);
+      } else {
+        setActionError(message);
       }
+    } finally {
+      setActionLoading(false);
+    }
+  }
+
+  async function handleCancel() {
+    if (!event) return;
+
+    setActionLoading(true);
+    setActionError("");
+    setSuccessMessage("");
+
+    try {
+      await cancelRegistration(event.id);
+      setIsRegistered(false);
+      setSuccessMessage("Your registration has been cancelled successfully.");
     } catch (err) {
       setActionError(
-        err instanceof Error
-          ? err.message
-          : "Unable to process your registration."
+        err instanceof Error ? err.message : "Unable to cancel your registration."
       );
     } finally {
       setActionLoading(false);
@@ -143,7 +268,7 @@ export default function EventDetailsClient({ id }: Props) {
             href="/events"
             className="mt-6 inline-block font-medium text-primary hover:underline"
           >
-            ← Back to events
+            Browse all events
           </Link>
         </div>
       </PageContainer>
@@ -153,168 +278,316 @@ export default function EventDetailsClient({ id }: Props) {
   const isCancelled = event.status === "CANCELLED";
   const isEnded = new Date(event.endsAt) < new Date(Date.now());
 
-  // Backend can provide registeredCount in a future update.
   const registeredCount = event.registeredCount;
-
-  const seatsLeft =
-    typeof registeredCount === "number"
-      ? Math.max(0, event.capacity - registeredCount)
-      : null;
-
   const isFull =
-    seatsLeft !== null && seatsLeft <= 0 && !isRegistered;
+    typeof registeredCount === "number" &&
+    registeredCount >= event.capacity &&
+    !isRegistered;
+
+  const coverSrc = getEventCover(event);
+  const canRegister = !isCancelled && !isEnded && !isFull;
 
   return (
     <PageContainer>
-      <Link
-        href="/events"
-        className="text-sm font-medium text-primary hover:underline"
-      >
-        ← Back to events
-      </Link>
-
-      <div className="mt-6 rounded-3xl border border-border bg-surface p-6 shadow-sm sm:p-8">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-secondary">
-              Event Details
-            </p>
-
-            <h1 className="font-display mt-2 text-3xl font-bold text-foreground sm:text-4xl">
-              {event.title}
-            </h1>
-          </div>
-
-          <StatusBadge status={event.status} />
+      <div className="grid gap-8 lg:grid-cols-2 lg:gap-12">
+        {/* Left: image */}
+        <div className="relative aspect-[4/3] w-full overflow-hidden rounded-lg border border-border bg-gradient-to-br from-primary via-secondary to-gold lg:sticky lg:top-24 lg:self-start">
+          <Image
+            src={coverSrc}
+            alt={event.title}
+            fill
+            priority
+            unoptimized={!coverSrc.startsWith("/")}
+            sizes="(max-width: 1024px) 100vw, 50vw"
+            className="object-cover"
+          />
         </div>
 
-        <div className="mt-8">
-          <h2 className="text-lg font-semibold text-foreground">
-            About this event
-          </h2>
-
-          <p className="mt-3 leading-7 text-muted">
-            {event.description}
-          </p>
-        </div>
-
-        <div className="mt-8 grid gap-6 border-t border-border pt-6 sm:grid-cols-2">
-          <div>
-            <p className="text-sm text-muted">Venue</p>
-            <p className="mt-1 font-medium text-foreground">
-              {event.venue}
-            </p>
+        {/* Right: details + registration */}
+        <div className="flex flex-col">
+          <div className="flex flex-wrap items-center gap-2">
+            {event.category && (
+              <span className="rounded-md bg-rose-soft px-3 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-primary">
+                {event.category}
+              </span>
+            )}
+            {event.status !== "PUBLISHED" && <StatusBadge status={event.status} />}
           </div>
 
-          <div>
-            <p className="text-sm text-muted">Capacity</p>
-            <p className="mt-1 font-medium text-foreground">
-              {event.capacity} participants
-            </p>
-          </div>
+          <h1 className="font-display mt-3 text-3xl font-bold text-foreground sm:text-4xl">
+            {event.title}
+          </h1>
 
-          {seatsLeft !== null && (
-            <div>
-              <p className="text-sm text-muted">Seats remaining</p>
-              <p className="mt-1 font-medium text-foreground">
-                {seatsLeft}
+          <ul className="mt-6 space-y-3 text-foreground">
+            <li className="flex items-start gap-3">
+              <CalendarDays aria-label="Date" className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
+              <span>{formatLongDate(event.startsAt)}</span>
+            </li>
+            <li className="flex items-start gap-3">
+              <Clock aria-label="Time" className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
+              <span>{formatTimeRange(event.startsAt, event.endsAt)}</span>
+            </li>
+            <li className="flex items-start gap-3">
+              <MapPin aria-label="Location" className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
+              <span>{event.venue}</span>
+            </li>
+            {event.tags && event.tags.length > 0 && (
+              <li className="flex items-start gap-3">
+                <Tag aria-label="Tags" className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
+                <span className="flex flex-wrap gap-2">
+                  {event.tags.map((tag) => (
+                    <span
+                      key={tag}
+                      className="rounded-md border border-border px-2 py-0.5 text-xs text-muted"
+                    >
+                      {tag}
+                    </span>
+                  ))}
+                </span>
+              </li>
+            )}
+          </ul>
+
+          {event.description && (
+            <div className="mt-6 border-t border-border pt-6">
+              <h2 className="text-lg font-semibold text-foreground">
+                About this event
+              </h2>
+              <p className="mt-3 whitespace-pre-line leading-7 text-muted">
+                {event.description}
               </p>
             </div>
           )}
 
-          <div>
-            <p className="text-sm text-muted">Starts</p>
-            <p className="mt-1 font-medium text-foreground">
-              {formatDateTime(event.startsAt)}
-            </p>
-          </div>
-
-          <div>
-            <p className="text-sm text-muted">Ends</p>
-            <p className="mt-1 font-medium text-foreground">
-              {formatDateTime(event.endsAt)}
-            </p>
-          </div>
-        </div>
-
-        <div className="mt-8 border-t border-border pt-6">
-          <h2 className="text-lg font-semibold text-foreground">
-            Event Registration
-          </h2>
-
-          {isCancelled ? (
-            <p className="mt-3 text-sm font-medium text-red-700">
-              Registration is unavailable because this event has been cancelled.
-            </p>
-          ) : isEnded ? (
-            <p className="mt-3 text-sm font-medium text-muted">
-              This event has ended. Registration is closed.
-            </p>
-          ) : !user ? (
-            <div className="mt-4">
-              <p className="text-sm text-muted">
-                Please log in to register for this event.
+          {/* Registration */}
+          <div className="mt-8 rounded-lg border border-border bg-surface p-5 shadow-xs">
+            {isCancelled ? (
+              <p className="text-sm font-medium text-red-700">
+                Registration is unavailable because this event has been cancelled.
               </p>
-
-              <Link
-                href={`/login?next=${encodeURIComponent(`/events/${id}`)}`}
-                className="mt-4 inline-block rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-white hover:opacity-90"
-              >
-                Log in to register
-              </Link>
-            </div>
-          ) : (
-            <div className="mt-4">
-              <p className="text-sm text-muted">
-                {isRegistered
-                  ? "You are registered for this event."
-                  : "You have not registered for this event yet."}
+            ) : isEnded ? (
+              <p className="text-sm font-medium text-muted">
+                This event has ended. Registration is closed.
               </p>
-
-              {registrationCheckFailed && (
-                <p className="mt-3 text-sm text-amber-700" role="status">
-                  We could not check your registration status. Please refresh the page and try again.
+            ) : isRegistered ? (
+              <div>
+                <p className="flex items-center gap-2 font-semibold text-green-700">
+                  <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
+                  You&apos;re registered for this event
                 </p>
-              )}
+                <button
+                  type="button"
+                  onClick={handleCancel}
+                  disabled={actionLoading}
+                  className="mt-4 rounded-lg border border-border px-4 py-2 text-sm font-medium text-foreground transition hover:border-primary hover:text-primary disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {actionLoading ? "Please wait..." : "Cancel Registration"}
+                </button>
+              </div>
+            ) : (
+              <div>
+                {registrationCheckFailed && (
+                  <p className="mb-3 text-sm text-amber-700" role="status">
+                    We could not check your registration status. Please refresh the page and try again.
+                  </p>
+                )}
+                {isFull && (
+                  <p className="mb-3 text-sm font-medium text-red-700">
+                    This event is full. Registration is unavailable.
+                  </p>
+                )}
+                <button
+                  type="button"
+                  onClick={handleRegisterClick}
+                  disabled={!canRegister || registrationCheckFailed}
+                  className="w-full rounded-lg bg-primary px-6 py-3 text-base font-semibold text-white shadow-sm transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  Register for Event
+                </button>
+                {!user && canRegister && (
+                  <p className="mt-2 text-center text-xs text-muted">
+                    You&apos;ll be asked to log in first.
+                  </p>
+                )}
+              </div>
+            )}
 
-              {isFull && (
-                <p className="mt-3 text-sm font-medium text-red-700">
-                  This event is full. Registration is unavailable.
-                </p>
-              )}
+            {successMessage && (
+              <p className="mt-4 text-sm font-medium text-green-700" role="status">
+                {successMessage}
+              </p>
+            )}
 
-              <button
-                type="button"
-                onClick={handleRegistration}
-                disabled={
-                  actionLoading ||
-                  registrationCheckFailed ||
-                  isFull
-                }
-                className="mt-4 rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                {actionLoading
-                  ? "Please wait..."
-                  : isRegistered
-                    ? "Cancel Registration"
-                    : "Register for Event"}
-              </button>
-            </div>
-          )}
-
-          {successMessage && (
-            <p className="mt-4 text-sm font-medium text-green-700" role="status">
-              {successMessage}
-            </p>
-          )}
-
-          {actionError && (
-            <p className="mt-4 text-sm font-medium text-red-700" role="alert">
-              {actionError}
-            </p>
-          )}
+            {actionError && (
+              <p className="mt-4 text-sm font-medium text-red-700" role="alert">
+                {actionError}
+              </p>
+            )}
+          </div>
         </div>
       </div>
+      {showForm && user && !isRegistered && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/50 p-4 backdrop-blur-sm"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget && !actionLoading) closeForm();
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="reg-title"
+            className="relative w-full max-w-lg rounded-2xl border border-border bg-surface p-6 shadow-2xl"
+          >
+            <button
+              type="button"
+              onClick={closeForm}
+              disabled={actionLoading}
+              aria-label="Close"
+              className="absolute right-3 top-3 rounded-full p-1.5 text-muted transition hover:bg-rose-soft hover:text-primary disabled:opacity-50"
+            >
+              <X className="h-5 w-5" aria-hidden="true" />
+            </button>
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-primary">
+              {event.title}
+            </p>
+            <h2 id="reg-title" className="font-display mt-1 text-2xl font-bold text-foreground">
+              Confirm your registration
+            </h2>
+            <p className="mb-5 mt-1 text-sm text-muted">
+              {formatLongDate(event.startsAt)} · {event.venue}
+            </p>
+          <form onSubmit={handleSubmit} noValidate className="space-y-4" aria-labelledby="reg-title">
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="reg-name" className="text-sm font-medium text-foreground">
+                  Name
+                </label>
+                <input
+                  id="reg-name"
+                  autoComplete="name"
+                  value={name ?? user.fullName}
+                  onChange={(e) => setName(e.target.value)}
+                  aria-invalid={!!nameError}
+                  aria-describedby={nameError ? "reg-name-error" : undefined}
+                  className={`rounded-lg border bg-background px-3 py-2 text-sm outline-none focus:border-primary ${
+                    nameError ? "border-red-600" : "border-border"
+                  }`}
+                />
+                {nameError && (
+                  <p id="reg-name-error" role="alert" className="text-sm text-red-600">
+                    {nameError}
+                  </p>
+                )}
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="reg-email" className="text-sm font-medium text-foreground">
+                  Email
+                </label>
+                <input
+                  id="reg-email"
+                  type="email"
+                  autoComplete="email"
+                  value={email ?? user.email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  aria-invalid={!!emailError}
+                  aria-describedby={emailError ? "reg-email-error" : undefined}
+                  className={`rounded-lg border bg-background px-3 py-2 text-sm outline-none focus:border-primary ${
+                    emailError ? "border-red-600" : "border-border"
+                  }`}
+                />
+                {emailError && (
+                  <p id="reg-email-error" role="alert" className="text-sm text-red-600">
+                    {emailError}
+                  </p>
+                )}
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="reg-phone" className="text-sm font-medium text-foreground">
+                Phone <span className="font-normal text-muted">(optional)</span>
+              </label>
+              <input
+                id="reg-phone"
+                type="tel"
+                autoComplete="tel"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                aria-invalid={!!phoneError}
+                aria-describedby={phoneError ? "reg-phone-error" : undefined}
+                placeholder="+977 98XXXXXXXX"
+                className={`rounded-lg border bg-background px-3 py-2 text-sm outline-none focus:border-primary ${
+                  phoneError ? "border-red-600" : "border-border"
+                }`}
+              />
+              {phoneError && (
+                <p id="reg-phone-error" role="alert" className="text-sm text-red-600">
+                  {phoneError}
+                </p>
+              )}
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="reg-notes" className="text-sm font-medium text-foreground">
+                Notes <span className="font-normal text-muted">(optional)</span>
+              </label>
+              <textarea
+                id="reg-notes"
+                rows={2}
+                maxLength={300}
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                placeholder="Dietary needs, accessibility requests, etc."
+                className="resize-none rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary"
+              />
+            </div>
+
+            <div>
+              <label className="flex items-start gap-2 text-sm text-foreground">
+                <input
+                  type="checkbox"
+                  checked={confirmed}
+                  onChange={(e) => {
+                    setConfirmed(e.target.checked);
+                    if (e.target.checked) setFormError("");
+                  }}
+                  aria-invalid={!!formError}
+                  aria-describedby={formError ? "reg-confirm-error" : undefined}
+                  className="mt-0.5 accent-primary"
+                />
+                I confirm my details are correct and I plan to attend this event.
+              </label>
+              {formError && (
+                <p id="reg-confirm-error" role="alert" className="mt-1.5 text-sm text-red-600">
+                  {formError}
+                </p>
+              )}
+            </div>
+
+            <div className="flex gap-3">
+              <button
+                type="submit"
+                disabled={actionLoading}
+                className="inline-flex items-center gap-2 rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {actionLoading && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+                {actionLoading ? "Registering..." : "Confirm Registration"}
+              </button>
+              <button
+                type="button"
+                onClick={closeForm}
+                disabled={actionLoading}
+                className="rounded-lg border border-border px-4 py-2.5 text-sm font-medium text-foreground hover:border-primary hover:text-primary disabled:opacity-50"
+              >
+                Cancel
+              </button>
+            </div>
+          </form>
+          </div>
+        </div>
+      )}
     </PageContainer>
   );
 }

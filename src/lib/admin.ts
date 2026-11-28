@@ -9,6 +9,10 @@ export type CreateEventData = {
   startsAt: string;
   endsAt: string;
   capacity: number;
+  /** Cover image URL (first photo). */
+  image?: string;
+  /** All photo URLs for the event gallery. */
+  images?: string[];
 };
 
 export type UpdateEventData = Partial<CreateEventData> & {

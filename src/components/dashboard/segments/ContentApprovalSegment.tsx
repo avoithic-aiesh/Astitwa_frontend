@@ -8,7 +8,7 @@ import {
   AlertCircleIcon,
   InstagramIcon,
   FacebookIcon,
-} from "@/Components/dashboard/icons/AdminIcons";
+} from "@/components/dashboard/icons/AdminIcons";
 
 interface ApprovalPost {
   id: string;

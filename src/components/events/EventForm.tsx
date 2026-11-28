@@ -1,6 +1,7 @@
 
 "use client";
 
+import Image from "next/image";
 import { useState, type FormEvent } from "react";
 import type { Event, EventStatus } from "@/lib/types";
 import {
@@ -22,6 +23,7 @@ type FormValues = {
   endsAt: string;
   capacity: string;
   status: EventStatus;
+  photos: string[];
 };
 
 function toLocalDateTime(value: string): string {
@@ -45,6 +47,12 @@ export default function EventForm({ event, onSuccess }: Props) {
     endsAt: event ? toLocalDateTime(event.endsAt) : "",
     capacity: event ? String(event.capacity) : "",
     status: event?.status ?? "PUBLISHED",
+    photos:
+      event?.images && event.images.length > 0
+        ? event.images
+        : event?.image
+          ? [event.image]
+          : [],
   });
 
   const [error, setError] = useState("");
@@ -59,6 +67,29 @@ export default function EventForm({ event, onSuccess }: Props) {
     setValues((previous) => ({
       ...previous,
       [field]: value,
+    }));
+  }
+
+  function handlePhotoChange(index: number, value: string) {
+    setValues((previous) => ({
+      ...previous,
+      photos: previous.photos.map((photo, i) =>
+        i === index ? value : photo
+      ),
+    }));
+  }
+
+  function addPhoto() {
+    setValues((previous) => ({
+      ...previous,
+      photos: [...previous.photos, ""],
+    }));
+  }
+
+  function removePhoto(index: number) {
+    setValues((previous) => ({
+      ...previous,
+      photos: previous.photos.filter((_, i) => i !== index),
     }));
   }
 
@@ -94,6 +125,22 @@ export default function EventForm({ event, onSuccess }: Props) {
       return "Capacity must be a positive whole number.";
     }
 
+    const photoUrls = values.photos
+      .map((photo) => photo.trim())
+      .filter(Boolean);
+
+    for (const photo of photoUrls) {
+      try {
+        const url = new URL(photo);
+
+        if (url.protocol !== "http:" && url.protocol !== "https:") {
+          return "Photo URLs must start with http:// or https://.";
+        }
+      } catch {
+        return "Please enter valid photo URLs (including http:// or https://).";
+      }
+    }
+
     return null;
   }
 
@@ -108,6 +155,10 @@ export default function EventForm({ event, onSuccess }: Props) {
       return;
     }
 
+    const photoUrls = values.photos
+      .map((photo) => photo.trim())
+      .filter(Boolean);
+
     const data: CreateEventData = {
       title: values.title.trim(),
       description: values.description.trim(),
@@ -115,6 +166,9 @@ export default function EventForm({ event, onSuccess }: Props) {
       startsAt: new Date(values.startsAt).toISOString(),
       endsAt: new Date(values.endsAt).toISOString(),
       capacity: Number(values.capacity),
+      ...(photoUrls.length > 0
+        ? { image: photoUrls[0], images: photoUrls }
+        : {}),
     };
 
     try {
@@ -280,6 +334,101 @@ export default function EventForm({ event, onSuccess }: Props) {
             </select>
           </div>
         )}
+      </div>
+
+      <div>
+        <div className="mb-1.5 flex items-center gap-2">
+          <span className="text-sm font-medium text-foreground">
+            Event Photos
+          </span>
+          <span className="rounded-full bg-rose-soft px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-secondary">
+            Optional
+          </span>
+        </div>
+        <p className="mb-2.5 text-xs text-muted">
+          Paste image URLs — the first one becomes the event&apos;s cover
+          photo. You can skip this entirely.
+        </p>
+
+        {values.photos.length === 0 && (
+          <p className="mb-2.5 rounded-lg border border-dashed border-border px-4 py-3 text-xs text-muted">
+            No photos added yet — the event will use the default cover image.
+          </p>
+        )}
+
+        <div className="space-y-2.5">
+          {values.photos.map((photo, index) => (
+            <div key={index} className="flex items-center gap-2.5">
+              <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-lg border border-border bg-rose-soft">
+                {photo.trim() ? (
+                  <Image
+                    src={photo.trim()}
+                    alt={`Photo ${index + 1}`}
+                    fill
+                    unoptimized
+                    sizes="48px"
+                    className="object-cover"
+                  />
+                ) : (
+                  <span className="flex h-full w-full items-center justify-center text-[10px] font-semibold uppercase tracking-wide text-muted">
+                    URL
+                  </span>
+                )}
+              </div>
+
+              <input
+                type="text"
+                value={photo}
+                onChange={(e) => handlePhotoChange(index, e.target.value)}
+                className={inputClass}
+                placeholder="https://example.com/photo.jpg"
+                disabled={saving}
+              />
+
+              <button
+                type="button"
+                onClick={() => removePhoto(index)}
+                aria-label={`Remove photo ${index + 1}`}
+                disabled={saving}
+                className="cursor-pointer rounded-lg border border-border p-2.5 text-muted transition-colors hover:border-red-200 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  aria-hidden="true"
+                >
+                  <path d="M18 6 6 18M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+          ))}
+        </div>
+
+        <button
+          type="button"
+          onClick={addPhoto}
+          disabled={saving}
+          className="mt-3 inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-dashed border-primary/40 bg-rose-soft px-4 py-2 text-sm font-semibold text-primary transition-colors hover:bg-rose-tint disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          <svg
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.5"
+            strokeLinecap="round"
+            aria-hidden="true"
+          >
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+          Add Photo
+        </button>
       </div>
 
       {error && (

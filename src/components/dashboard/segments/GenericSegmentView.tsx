@@ -4,7 +4,7 @@ import Link from "next/link";
 import {
   PlusIcon,
   SparklesIcon,
-} from "@/Components/dashboard/icons/AdminIcons";
+} from "@/components/dashboard/icons/AdminIcons";
 
 interface GenericSegmentViewProps {
   segmentKey: string;

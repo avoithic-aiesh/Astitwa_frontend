@@ -1,15 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { DashboardHeader } from "@/Components/dashboard/admin/DashboardHeader";
-import { OverviewMetrics } from "@/Components/dashboard/admin/OverviewMetrics";
-import { UpcomingEventsSection } from "@/Components/dashboard/admin/UpcomingEventsSection";
-import { SocialMediaOverview } from "@/Components/dashboard/admin/SocialMediaOverview";
-import { ContentCalendarPreview } from "@/Components/dashboard/admin/ContentCalendarPreview";
-import { AnalyticsCharts } from "@/Components/dashboard/admin/AnalyticsCharts";
-import { PendingActionsSection } from "@/Components/dashboard/admin/PendingActionsSection";
-import { TeamTasksSection } from "@/Components/dashboard/admin/TeamTasksSection";
-import { RecentActivityFeed } from "@/Components/dashboard/admin/RecentActivityFeed";
+import { DashboardHeader } from "@/components/dashboard/admin/DashboardHeader";
+import { OverviewMetrics } from "@/components/dashboard/admin/OverviewMetrics";
+import { UpcomingEventsSection } from "@/components/dashboard/admin/UpcomingEventsSection";
+import { SocialMediaOverview } from "@/components/dashboard/admin/SocialMediaOverview";
+import { ContentCalendarPreview } from "@/components/dashboard/admin/ContentCalendarPreview";
+import { AnalyticsCharts } from "@/components/dashboard/admin/AnalyticsCharts";
+import { PendingActionsSection } from "@/components/dashboard/admin/PendingActionsSection";
+import { TeamTasksSection } from "@/components/dashboard/admin/TeamTasksSection";
+import { RecentActivityFeed } from "@/components/dashboard/admin/RecentActivityFeed";
 import {
   getMetricsByDateRange,
   mockUpcomingEvents,

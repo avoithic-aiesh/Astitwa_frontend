@@ -6,7 +6,7 @@ import {
   CheckCircle2Icon,
   ClockIcon,
   ChevronRightIcon,
-} from "@/Components/dashboard/icons/AdminIcons";
+} from "@/components/dashboard/icons/AdminIcons";
 import type { TeamTaskItem } from "@/types/dashboard-admin";
 
 interface TeamTasksSectionProps {

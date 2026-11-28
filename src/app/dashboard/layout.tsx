@@ -1,8 +1,8 @@
 "use client";
 
 import { useState, Suspense } from "react";
-import { Sidebar } from "@/Components/dashboard/Sidebar";
-import { MenuIcon, NepaliTempleLogo } from "@/Components/dashboard/icons/SidebarIcons";
+import { Sidebar } from "@/components/dashboard/Sidebar";
+import { MenuIcon, NepaliTempleLogo } from "@/components/dashboard/icons/SidebarIcons";
 
 export default function DashboardLayout({
   children,

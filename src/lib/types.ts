@@ -31,6 +31,8 @@ export type Event = {
   category?: string;
   tags?: string[];
   image?: string;
+  images?: string[];
+  imageUrl?: string | null;
 };
 
 

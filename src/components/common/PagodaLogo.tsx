@@ -118,9 +118,6 @@ export default function PagodaLogo({
             }`}
           >
             EVENTRA
-            <span className={isDark ? "text-gold-light" : "text-secondary"}>
-              .
-            </span>
           </span>
           {showTagline && (
             <span

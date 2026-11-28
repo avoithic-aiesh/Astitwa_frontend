@@ -1,10 +1,10 @@
 import { Suspense } from "react";
-import { ContentApprovalSegment } from "@/Components/dashboard/segments/ContentApprovalSegment";
-import { TaskManagementSegment } from "@/Components/dashboard/segments/TaskManagementSegment";
-import { EventManagementSegment } from "@/Components/dashboard/segments/EventManagementSegment";
-import { PostSchedulingSegment } from "@/Components/dashboard/segments/PostSchedulingSegment";
-import { AnalyticsSegment } from "@/Components/dashboard/segments/AnalyticsSegment";
-import { GenericSegmentView } from "@/Components/dashboard/segments/GenericSegmentView";
+import { ContentApprovalSegment } from "@/components/dashboard/segments/ContentApprovalSegment";
+import { TaskManagementSegment } from "@/components/dashboard/segments/TaskManagementSegment";
+import { EventManagementSegment } from "@/components/dashboard/segments/EventManagementSegment";
+import { PostSchedulingSegment } from "@/components/dashboard/segments/PostSchedulingSegment";
+import { AnalyticsSegment } from "@/components/dashboard/segments/AnalyticsSegment";
+import { GenericSegmentView } from "@/components/dashboard/segments/GenericSegmentView";
 
 interface SlugPageProps {
   params: Promise<{

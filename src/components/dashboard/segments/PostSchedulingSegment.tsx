@@ -9,7 +9,7 @@ import {
   FacebookIcon,
   PlusIcon,
   RefreshCwIcon,
-} from "@/Components/dashboard/icons/AdminIcons";
+} from "@/components/dashboard/icons/AdminIcons";
 import { mockCalendarPosts } from "@/data/mockDashboardData";
 import type { CalendarPostItem } from "@/types/dashboard-admin";
 

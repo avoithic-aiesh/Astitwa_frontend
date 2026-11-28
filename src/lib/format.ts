@@ -24,3 +24,17 @@ export function isUpcoming(startsAt: string): boolean {
 export function isPast(endsAt: string): boolean {
   return new Date(endsAt).getTime() < Date.now();
 }
+
+export function formatTimeRange(startsAt: string, endsAt: string): string {
+  const fmt = new Intl.DateTimeFormat("en", { hour: "numeric", minute: "2-digit" });
+  return `${fmt.format(new Date(startsAt))} – ${fmt.format(new Date(endsAt))}`;
+}
+
+export function formatLongDate(date: string): string {
+  return new Intl.DateTimeFormat("en", {
+    weekday: "long",
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+  }).format(new Date(date));
+}

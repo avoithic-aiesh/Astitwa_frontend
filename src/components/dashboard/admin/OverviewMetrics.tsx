@@ -8,7 +8,7 @@ import {
   ArrowUpRightIcon,
   ArrowDownRightIcon,
   TrendingUpIcon,
-} from "@/Components/dashboard/icons/AdminIcons";
+} from "@/components/dashboard/icons/AdminIcons";
 import type { MetricCardData } from "@/types/dashboard-admin";
 
 interface OverviewMetricsProps {

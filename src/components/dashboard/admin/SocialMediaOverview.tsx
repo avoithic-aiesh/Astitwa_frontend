@@ -8,7 +8,7 @@ import {
   ClockIcon,
   CheckCircle2Icon,
   ChevronRightIcon,
-} from "@/Components/dashboard/icons/AdminIcons";
+} from "@/components/dashboard/icons/AdminIcons";
 import type {
   ConnectedSocialAccount,
   SocialPublishingStats,
