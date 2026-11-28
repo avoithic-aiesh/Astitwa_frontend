@@ -3,7 +3,7 @@
 import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useAuth } from "@/components/auth/AuthContext";
+import { useAuth } from "@/Components/auth/AuthContext";
 import {
   BellIcon,
   ChevronDownIcon,
@@ -13,7 +13,7 @@ import {
   LogOutIcon,
   ExternalLinkIcon,
   SparklesIcon,
-} from "@/components/dashboard/icons/AdminIcons";
+} from "@/Components/dashboard/icons/AdminIcons";
 import { mockOrganization, mockNotifications } from "@/data/mockDashboardData";
 import type { DateRange } from "@/types/dashboard-admin";
 

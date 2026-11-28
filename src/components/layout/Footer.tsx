@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import PagodaLogo from "@/components/common/PagodaLogo";
+import PagodaLogo from "@/Components/common/PagodaLogo";
 
 const linkClass = "w-fit text-[#EADCD6] transition-colors hover:text-white";
 const headingClass =

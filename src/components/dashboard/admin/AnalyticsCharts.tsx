@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ChevronRightIcon } from "@/components/dashboard/icons/AdminIcons";
+import { ChevronRightIcon } from "@/Components/dashboard/icons/AdminIcons";
 import type { ChartDataPoint, DateRange } from "@/types/dashboard-admin";
 
 interface AnalyticsChartsProps {

@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useAuth } from "@/components/auth/AuthContext";
-import PagodaLogo from "@/components/common/PagodaLogo";
+import { useAuth } from "@/Components/auth/AuthContext";
+import PagodaLogo from "@/Components/common/PagodaLogo";
 import { useState, useSyncExternalStore, Suspense } from "react";
 
 const emptySubscribe = () => () => {};
