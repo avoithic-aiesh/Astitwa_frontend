@@ -3,17 +3,17 @@
 /* Eventra Unified Design System — Burgundy, Burnt Rust, Ivory, Rose Tint & Gold */
 
 :root {
-  --background: #faf6ee;
+  --background: #f5f1ec;
   --foreground: #231819;
 
   --primary: #6b1d2f;
   --primary-hover: #541524;
-  --secondary: #b84a2e;
-  --secondary-hover: #993b23;
+  --secondary: #8c6a22;
+  --secondary-hover: #6f541a;
 
-  --surface: #fffdf9;
+  --surface: #ffffff;
   --muted: #665355;
-  --border: #e6d7cf;
+  --border: #e0d6ce;
 
   --burgundy-deep: #2a0a13;
   --burgundy-night: #140509;
@@ -24,6 +24,7 @@
   --gold: #c19a3c;
   --gold-light: #e6c987;
   --gold-text: #8c6a22;
+  --soft-white: #f1e7e3;
 }
 
 @theme inline {
@@ -48,6 +49,7 @@
   --color-gold: var(--gold);
   --color-gold-light: var(--gold-light);
   --color-gold-text: var(--gold-text);
+  --color-soft-white: var(--soft-white);
 }
 
 * {
@@ -68,4 +70,32 @@ body {
 
 .font-display {
   font-family: var(--font-display);
+}
+/* Slow, continuous scroll for the home page's upcoming events. */
+@keyframes event-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.event-marquee-track {
+  animation: event-marquee linear infinite;
+}
+
+.event-marquee:hover .event-marquee-track,
+.event-marquee:focus-within .event-marquee-track {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .event-marquee {
+    overflow-x: auto;
+  }
+
+  .event-marquee-track {
+    animation: none;
+  }
 }

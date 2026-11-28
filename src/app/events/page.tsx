@@ -2,6 +2,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { CalendarDays, Search } from "lucide-react";
 
 import EventCard from "@/Components/events/EventCard";
 import LoadingState from "@/Components/common/LoadingState";
@@ -97,39 +98,39 @@ export default function EventsPage() {
         </p>
       </div>
 
-      <div className="mb-8 grid gap-4 rounded-2xl border border-border bg-surface p-5 shadow-xs sm:grid-cols-2">
-        <div>
-          <label
-            htmlFor="event-search"
-            className="mb-2 block text-sm font-medium text-foreground"
-          >
+      <div className="mb-8 flex flex-row items-center gap-3">
+        <div className="relative min-w-0 flex-1">
+          <Search
+            aria-hidden="true"
+            className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted"
+          />
+          <label htmlFor="event-search" className="sr-only">
             Search events
           </label>
-
           <input
             id="event-search"
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search by title or venue..."
-            className="w-full rounded-lg border border-border bg-background px-4 py-2.5 text-sm outline-none focus:border-primary"
+            className="w-full rounded-lg border border-border bg-surface py-2.5 pl-10 pr-4 text-sm outline-none focus:border-primary"
           />
         </div>
 
-        <div>
-          <label
-            htmlFor="event-date"
-            className="mb-2 block text-sm font-medium text-foreground"
-          >
+        <div className="relative shrink-0">
+          <CalendarDays
+            aria-hidden="true"
+            className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted"
+          />
+          <label htmlFor="event-date" className="sr-only">
             Filter by date
           </label>
-
           <input
             id="event-date"
             type="date"
             value={selectedDate}
             onChange={(e) => setSelectedDate(e.target.value)}
-            className="w-full rounded-lg border border-border bg-background px-4 py-2.5 text-sm outline-none focus:border-primary"
+            className="rounded-lg border border-border bg-surface py-2.5 pl-10 pr-3 text-sm outline-none focus:border-primary"
           />
         </div>
       </div>
