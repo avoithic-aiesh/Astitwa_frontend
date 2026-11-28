@@ -28,9 +28,6 @@ export default function Footer() {
             <Link href="/#upcoming" className={linkClass}>
               Upcoming Events
             </Link>
-            <Link href="/#story" className={linkClass}>
-              How It Works
-            </Link>
           </div>
 
           <div className="flex flex-col gap-3 text-sm">

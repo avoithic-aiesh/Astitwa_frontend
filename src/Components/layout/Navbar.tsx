@@ -8,31 +8,21 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 const emptySubscribe = () => () => { };
 
-const links = [
-  { href: "/", label: "Home" },
-  { href: "/events", label: "Events" },
-];
-
 export default function Navbar() {
   const mounted = useSyncExternalStore(
     emptySubscribe,
     () => true,
     () => false
   );
-  const [mobileOpen, setMobileOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
   const pathname = usePathname();
+  const isHome = pathname === "/";
+  const [scrolled, setScrolled] = useState(false);
   const router = useRouter();
   const { user, loading, logout } = useAuth();
 
-  const isLanding = pathname === "/";
-
-  // Only guests get the inline link list (Home / Events + mobile menu).
-  // Members and admins get the minimal Facebook-style bar instead:
-  // members → Events link + avatar, admins → Add Event button + avatar.
-  const hasNavLinks = !user;
   const isAdmin = user?.role === "ADMIN" || user?.role === "SUPER_ADMIN";
 
   function isActive(href: string) {
@@ -40,15 +30,24 @@ export default function Navbar() {
   }
 
   async function handleLogout() {
-    setMobileOpen(false);
     setMenuOpen(false);
     await logout();
     router.push("/");
   }
 
+  // On the home page the bar floats transparent over the hero and fills in
+  // once the page is scrolled.
+  useEffect(() => {
+    function onScroll() {
+      setScrolled(window.scrollY > 8);
+    }
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
   // Close open menus whenever the route changes.
   useEffect(() => {
-    setMobileOpen(false);
     setMenuOpen(false);
   }, [pathname]);
 
@@ -64,42 +63,9 @@ export default function Navbar() {
     return () => document.removeEventListener("mousedown", handleDocumentMouseDown);
   }, [menuOpen]);
 
-  // Homepage: sticky nav bar with the logo (left) and Login / Logout (right).
-  // Sticky + solid background so it stays readable as content scrolls under it.
-  if (isLanding) {
-    return (
-      <header className="sticky top-0 z-40 flex items-center justify-between border-b border-white/10 bg-primary/95 px-5 py-4 backdrop-blur-md md:px-10 md:py-5">
-        <Link
-          href="/"
-          aria-label="Eventra home"
-          className="shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold-light"
-        >
-          <PagodaLogo variant="dark" size="md" />
-        </Link>
-
-        {!mounted || loading ? null : user ? (
-          <button
-            type="button"
-            onClick={handleLogout}
-            className="min-h-11 cursor-pointer whitespace-nowrap rounded-full border border-gold-light/80 bg-[#1A080E]/60 px-6 text-sm font-semibold text-[#FAF6EE] backdrop-blur-sm transition-colors hover:bg-white/10"
-          >
-            Logout
-          </button>
-        ) : (
-          <Link
-            href="/login"
-            className="inline-flex min-h-11 items-center whitespace-nowrap rounded-full border border-gold-light/85 bg-[#1A080E]/55 px-6 text-sm font-semibold text-[#FAF6EE] backdrop-blur-sm transition-colors hover:bg-white/10"
-          >
-            Login
-          </Link>
-        )}
-      </header>
-    );
-  }
-
-  // Only guests render the inline link list (see hasNavLinks above).
+  // Style for the "My Events" link shown to members.
   const navLinkClass = (href: string) =>
-    `text-sm font-medium transition-colors hover:text-gold-light ${isActive(href) ? "font-semibold text-gold-light" : "text-white/85"
+    `text-sm font-medium transition-colors hover:text-soft-white ${isActive(href) ? "font-semibold text-soft-white" : "text-soft-white/70"
     }`;
 
   const userMenu = user && (
@@ -115,7 +81,7 @@ export default function Navbar() {
         aria-haspopup="menu"
         aria-expanded={menuOpen}
         aria-label="Open profile menu"
-        className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-gold-light text-sm font-bold text-burgundy-deep ring-2 ring-gold-light/40 transition-all hover:ring-gold-light focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-light"
+        className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-red-600 text-sm font-bold text-white ring-2 ring-white/30 transition-all hover:bg-red-500 hover:ring-white/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
       >
         {(user.fullName?.trim()?.[0] ?? user.email?.[0] ?? "U").toUpperCase()}
       </button>
@@ -213,30 +179,23 @@ export default function Navbar() {
   );
 
   return (
-    <header className="sticky top-0 z-40 border-b border-white/10 bg-primary/95 backdrop-blur-md">
+    <header
+      className={`top-0 z-40 border-b transition-colors duration-300 ${
+        isHome ? "fixed inset-x-0" : "sticky"
+      } ${
+        isHome && !scrolled
+          ? "border-transparent bg-transparent"
+          : "border-white/10 bg-primary/95 backdrop-blur-md"
+      }`}
+    >
       <div className="flex items-center justify-between gap-3 px-4 py-2.5 md:gap-8 md:px-8">
         <Link
           href="/"
-          onClick={() => setMobileOpen(false)}
-          className="shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold-light"
+          className="shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-soft-white"
           aria-label="Eventra home"
         >
           <PagodaLogo variant="dark" size="md" />
         </Link>
-
-        {hasNavLinks && (
-          <nav className="hidden gap-7 md:flex" aria-label="Main navigation">
-            {links.map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                className={navLinkClass(link.href)}
-              >
-                {link.label}
-              </Link>
-            ))}
-          </nav>
-        )}
 
         <div className="flex shrink-0 items-center gap-3 md:gap-4">
           {!mounted || loading ? null : user ? (
@@ -245,7 +204,7 @@ export default function Navbar() {
                 <Link
                   href="/admin/events/new"
                   aria-label="Add Event"
-                  className="inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-full border border-gold-light/60 bg-gold-light/15 px-3.5 py-2 text-sm font-semibold text-gold-light transition-colors hover:bg-gold-light hover:text-burgundy-deep focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-light"
+                  className="inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-lg border border-soft-white/60 bg-soft-white/15 px-3.5 py-2 text-sm font-semibold text-soft-white transition-colors hover:bg-soft-white hover:text-burgundy-deep focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-soft-white"
                 >
                   <svg
                     width="14"
@@ -263,8 +222,8 @@ export default function Navbar() {
                 </Link>
               )}
               {user.role === "MEMBER" && (
-                <Link href="/events" className={navLinkClass("/events")}>
-                  Events
+                <Link href="/my-events" className={navLinkClass("/my-events")}>
+                  My Events
                 </Link>
               )}
               {userMenu}
@@ -273,73 +232,20 @@ export default function Navbar() {
             <>
               <Link
                 href="/login"
-                className="whitespace-nowrap rounded-full border border-white/50 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-white/10"
+                className="whitespace-nowrap rounded-lg border border-soft-white/70 px-4 py-2 text-sm font-semibold text-soft-white transition-colors hover:bg-soft-white/10"
               >
                 Login
               </Link>
               <Link
                 href="/signup"
-                className="whitespace-nowrap rounded-full bg-gold-light px-4 py-2 text-sm font-semibold text-burgundy-deep transition-colors hover:bg-gold"
+                className="whitespace-nowrap rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-red-500"
               >
                 Sign Up
               </Link>
             </>
           )}
-
-          {hasNavLinks && (
-            <button
-              type="button"
-              onClick={() => setMobileOpen((prev) => !prev)}
-              aria-label={mobileOpen ? "Close menu" : "Open menu"}
-              aria-expanded={mobileOpen}
-              className="cursor-pointer rounded-lg border border-white/40 p-2 text-white md:hidden"
-            >
-              <svg
-                width="22"
-                height="22"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                aria-hidden="true"
-              >
-                {mobileOpen ? (
-                  <>
-                    <path d="M18 6 6 18" />
-                    <path d="m6 6 12 12" />
-                  </>
-                ) : (
-                  <>
-                    <path d="M4 6h16" />
-                    <path d="M4 12h16" />
-                    <path d="M4 18h16" />
-                  </>
-                )}
-              </svg>
-            </button>
-          )}
         </div>
       </div>
-
-      {mobileOpen && hasNavLinks && (
-        <nav
-          className="absolute left-0 right-0 top-full z-50 flex flex-col gap-1 border-b border-white/10 bg-primary px-4 py-3 shadow-lg md:hidden"
-          aria-label="Mobile navigation"
-        >
-          {links.map((link) => (
-            <Link
-              key={link.href}
-              href={link.href}
-              onClick={() => setMobileOpen(false)}
-              className={`rounded-lg px-4 py-3 text-sm transition-colors hover:bg-white/10 hover:text-gold-light ${isActive(link.href) ? "font-semibold text-gold-light" : "text-white/85"
-                }`}
-            >
-              {link.label}
-            </Link>
-          ))}
-        </nav>
-      )}
     </header>
   );
 }

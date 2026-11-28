@@ -11,6 +11,7 @@ import {
   Loader2,
   MapPin,
   Tag,
+  X,
 } from "lucide-react";
 
 import { useAuth } from "@/Components/auth/AuthContext";
@@ -141,6 +142,27 @@ export default function EventDetailsClient({ id }: Props) {
     id,
     router,
   ]);
+
+  function closeForm() {
+    setShowForm(false);
+    setFormError("");
+  }
+
+  // Modal: close on Escape and lock page scroll while open.
+  const modalOpen = showForm && !!user && !isRegistered;
+  useEffect(() => {
+    if (!modalOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !actionLoading) closeForm();
+    };
+    document.addEventListener("keydown", onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = prev;
+    };
+  }, [modalOpen, actionLoading]);
 
   function handleRegisterClick() {
     setSuccessMessage("");
@@ -362,141 +384,6 @@ export default function EventDetailsClient({ id }: Props) {
                   {actionLoading ? "Please wait..." : "Cancel Registration"}
                 </button>
               </div>
-            ) : showForm && user ? (
-              <form onSubmit={handleSubmit} noValidate className="space-y-4">
-                <h2 className="text-lg font-semibold text-foreground">
-                  Confirm your registration
-                </h2>
-
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <div className="flex flex-col gap-1.5">
-                    <label htmlFor="reg-name" className="text-sm font-medium text-foreground">
-                      Name
-                    </label>
-                    <input
-                      id="reg-name"
-                      autoComplete="name"
-                      value={name ?? user.fullName}
-                      onChange={(e) => setName(e.target.value)}
-                      aria-invalid={!!nameError}
-                      aria-describedby={nameError ? "reg-name-error" : undefined}
-                      className={`rounded-lg border bg-background px-3 py-2 text-sm outline-none focus:border-primary ${
-                        nameError ? "border-red-600" : "border-border"
-                      }`}
-                    />
-                    {nameError && (
-                      <p id="reg-name-error" role="alert" className="text-sm text-red-600">
-                        {nameError}
-                      </p>
-                    )}
-                  </div>
-                  <div className="flex flex-col gap-1.5">
-                    <label htmlFor="reg-email" className="text-sm font-medium text-foreground">
-                      Email
-                    </label>
-                    <input
-                      id="reg-email"
-                      type="email"
-                      autoComplete="email"
-                      value={email ?? user.email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      aria-invalid={!!emailError}
-                      aria-describedby={emailError ? "reg-email-error" : undefined}
-                      className={`rounded-lg border bg-background px-3 py-2 text-sm outline-none focus:border-primary ${
-                        emailError ? "border-red-600" : "border-border"
-                      }`}
-                    />
-                    {emailError && (
-                      <p id="reg-email-error" role="alert" className="text-sm text-red-600">
-                        {emailError}
-                      </p>
-                    )}
-                  </div>
-                </div>
-
-                <div className="flex flex-col gap-1.5">
-                  <label htmlFor="reg-phone" className="text-sm font-medium text-foreground">
-                    Phone <span className="font-normal text-muted">(optional)</span>
-                  </label>
-                  <input
-                    id="reg-phone"
-                    type="tel"
-                    autoComplete="tel"
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    aria-invalid={!!phoneError}
-                    aria-describedby={phoneError ? "reg-phone-error" : undefined}
-                    placeholder="+977 98XXXXXXXX"
-                    className={`rounded-lg border bg-background px-3 py-2 text-sm outline-none focus:border-primary ${
-                      phoneError ? "border-red-600" : "border-border"
-                    }`}
-                  />
-                  {phoneError && (
-                    <p id="reg-phone-error" role="alert" className="text-sm text-red-600">
-                      {phoneError}
-                    </p>
-                  )}
-                </div>
-
-                <div className="flex flex-col gap-1.5">
-                  <label htmlFor="reg-notes" className="text-sm font-medium text-foreground">
-                    Notes <span className="font-normal text-muted">(optional)</span>
-                  </label>
-                  <textarea
-                    id="reg-notes"
-                    rows={2}
-                    maxLength={300}
-                    value={notes}
-                    onChange={(e) => setNotes(e.target.value)}
-                    placeholder="Dietary needs, accessibility requests, etc."
-                    className="resize-none rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary"
-                  />
-                </div>
-
-                <div>
-                  <label className="flex items-start gap-2 text-sm text-foreground">
-                    <input
-                      type="checkbox"
-                      checked={confirmed}
-                      onChange={(e) => {
-                        setConfirmed(e.target.checked);
-                        if (e.target.checked) setFormError("");
-                      }}
-                      aria-invalid={!!formError}
-                      aria-describedby={formError ? "reg-confirm-error" : undefined}
-                      className="mt-0.5 accent-primary"
-                    />
-                    I confirm my details are correct and I plan to attend this event.
-                  </label>
-                  {formError && (
-                    <p id="reg-confirm-error" role="alert" className="mt-1.5 text-sm text-red-600">
-                      {formError}
-                    </p>
-                  )}
-                </div>
-
-                <div className="flex gap-3">
-                  <button
-                    type="submit"
-                    disabled={actionLoading}
-                    className="inline-flex items-center gap-2 rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
-                  >
-                    {actionLoading && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-                    {actionLoading ? "Registering..." : "Confirm Registration"}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setShowForm(false);
-                      setFormError("");
-                    }}
-                    disabled={actionLoading}
-                    className="rounded-lg border border-border px-4 py-2.5 text-sm font-medium text-foreground hover:border-primary hover:text-primary disabled:opacity-50"
-                  >
-                    Cancel
-                  </button>
-                </div>
-              </form>
             ) : (
               <div>
                 {registrationCheckFailed && (
@@ -539,6 +426,168 @@ export default function EventDetailsClient({ id }: Props) {
           </div>
         </div>
       </div>
+      {showForm && user && !isRegistered && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/50 p-4 backdrop-blur-sm"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget && !actionLoading) closeForm();
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="reg-title"
+            className="relative w-full max-w-lg rounded-2xl border border-border bg-surface p-6 shadow-2xl"
+          >
+            <button
+              type="button"
+              onClick={closeForm}
+              disabled={actionLoading}
+              aria-label="Close"
+              className="absolute right-3 top-3 rounded-full p-1.5 text-muted transition hover:bg-rose-soft hover:text-primary disabled:opacity-50"
+            >
+              <X className="h-5 w-5" aria-hidden="true" />
+            </button>
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-primary">
+              {event.title}
+            </p>
+            <h2 id="reg-title" className="font-display mt-1 text-2xl font-bold text-foreground">
+              Confirm your registration
+            </h2>
+            <p className="mb-5 mt-1 text-sm text-muted">
+              {formatLongDate(event.startsAt)} · {event.venue}
+            </p>
+          <form onSubmit={handleSubmit} noValidate className="space-y-4" aria-labelledby="reg-title">
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="reg-name" className="text-sm font-medium text-foreground">
+                  Name
+                </label>
+                <input
+                  id="reg-name"
+                  autoComplete="name"
+                  value={name ?? user.fullName}
+                  onChange={(e) => setName(e.target.value)}
+                  aria-invalid={!!nameError}
+                  aria-describedby={nameError ? "reg-name-error" : undefined}
+                  className={`rounded-lg border bg-background px-3 py-2 text-sm outline-none focus:border-primary ${
+                    nameError ? "border-red-600" : "border-border"
+                  }`}
+                />
+                {nameError && (
+                  <p id="reg-name-error" role="alert" className="text-sm text-red-600">
+                    {nameError}
+                  </p>
+                )}
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="reg-email" className="text-sm font-medium text-foreground">
+                  Email
+                </label>
+                <input
+                  id="reg-email"
+                  type="email"
+                  autoComplete="email"
+                  value={email ?? user.email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  aria-invalid={!!emailError}
+                  aria-describedby={emailError ? "reg-email-error" : undefined}
+                  className={`rounded-lg border bg-background px-3 py-2 text-sm outline-none focus:border-primary ${
+                    emailError ? "border-red-600" : "border-border"
+                  }`}
+                />
+                {emailError && (
+                  <p id="reg-email-error" role="alert" className="text-sm text-red-600">
+                    {emailError}
+                  </p>
+                )}
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="reg-phone" className="text-sm font-medium text-foreground">
+                Phone <span className="font-normal text-muted">(optional)</span>
+              </label>
+              <input
+                id="reg-phone"
+                type="tel"
+                autoComplete="tel"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                aria-invalid={!!phoneError}
+                aria-describedby={phoneError ? "reg-phone-error" : undefined}
+                placeholder="+977 98XXXXXXXX"
+                className={`rounded-lg border bg-background px-3 py-2 text-sm outline-none focus:border-primary ${
+                  phoneError ? "border-red-600" : "border-border"
+                }`}
+              />
+              {phoneError && (
+                <p id="reg-phone-error" role="alert" className="text-sm text-red-600">
+                  {phoneError}
+                </p>
+              )}
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="reg-notes" className="text-sm font-medium text-foreground">
+                Notes <span className="font-normal text-muted">(optional)</span>
+              </label>
+              <textarea
+                id="reg-notes"
+                rows={2}
+                maxLength={300}
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                placeholder="Dietary needs, accessibility requests, etc."
+                className="resize-none rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary"
+              />
+            </div>
+
+            <div>
+              <label className="flex items-start gap-2 text-sm text-foreground">
+                <input
+                  type="checkbox"
+                  checked={confirmed}
+                  onChange={(e) => {
+                    setConfirmed(e.target.checked);
+                    if (e.target.checked) setFormError("");
+                  }}
+                  aria-invalid={!!formError}
+                  aria-describedby={formError ? "reg-confirm-error" : undefined}
+                  className="mt-0.5 accent-primary"
+                />
+                I confirm my details are correct and I plan to attend this event.
+              </label>
+              {formError && (
+                <p id="reg-confirm-error" role="alert" className="mt-1.5 text-sm text-red-600">
+                  {formError}
+                </p>
+              )}
+            </div>
+
+            <div className="flex gap-3">
+              <button
+                type="submit"
+                disabled={actionLoading}
+                className="inline-flex items-center gap-2 rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {actionLoading && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+                {actionLoading ? "Registering..." : "Confirm Registration"}
+              </button>
+              <button
+                type="button"
+                onClick={closeForm}
+                disabled={actionLoading}
+                className="rounded-lg border border-border px-4 py-2.5 text-sm font-medium text-foreground hover:border-primary hover:text-primary disabled:opacity-50"
+              >
+                Cancel
+              </button>
+            </div>
+          </form>
+          </div>
+        </div>
+      )}
     </PageContainer>
   );
 }
