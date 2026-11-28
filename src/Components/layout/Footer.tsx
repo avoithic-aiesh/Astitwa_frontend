@@ -4,8 +4,6 @@ import PagodaLogo from "@/Components/common/PagodaLogo";
 const linkClass = "w-fit text-[#EADCD6] transition-colors hover:text-white";
 const headingClass =
   "text-xs font-bold uppercase tracking-[0.18em] text-gold-light";
-const socialClass =
-  "flex h-11 w-11 items-center justify-center rounded-full border border-[#EADCD6]/60 text-sm font-bold text-[#EADCD6] transition-colors hover:border-white hover:text-white";
 
 export default function Footer() {
   return (
@@ -20,29 +18,6 @@ export default function Footer() {
               Discover cultural gatherings, register in seconds, and stay
               connected with your community.
             </p>
-            <div className="flex gap-2.5">
-              {/* TODO: replace each # with your real social profile URL */}
-              <a href="#" aria-label="Facebook" className={socialClass}>
-                f
-              </a>
-              <a href="#" aria-label="Instagram" className={socialClass}>
-                <svg
-                  width="18"
-                  height="18"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  aria-hidden="true"
-                >
-                  <rect x="3" y="3" width="18" height="18" rx="5" />
-                  <circle cx="12" cy="12" r="4" />
-                </svg>
-              </a>
-              <a href="#" aria-label="LinkedIn" className={socialClass}>
-                in
-              </a>
-            </div>
           </div>
 
           <div className="flex flex-col gap-3 text-sm">
