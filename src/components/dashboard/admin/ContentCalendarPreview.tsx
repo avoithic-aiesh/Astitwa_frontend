@@ -10,7 +10,7 @@ import {
   ClockIcon,
   AlertTriangleIcon,
   CheckCircle2Icon,
-} from "@/components/dashboard/icons/AdminIcons";
+} from "@/Components/dashboard/icons/AdminIcons";
 import type { CalendarPostItem, ContentStatus } from "@/types/dashboard-admin";
 
 interface ContentCalendarPreviewProps {

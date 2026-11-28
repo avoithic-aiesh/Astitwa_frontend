@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { CheckCircle2Icon } from "@/components/dashboard/icons/AdminIcons";
-import { AnalyticsCharts } from "@/components/dashboard/admin/AnalyticsCharts";
+import { CheckCircle2Icon } from "@/Components/dashboard/icons/AdminIcons";
+import { AnalyticsCharts } from "@/Components/dashboard/admin/AnalyticsCharts";
 import { getAnalyticsData } from "@/data/mockDashboardData";
 import type { DateRange } from "@/types/dashboard-admin";
 

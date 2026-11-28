@@ -7,7 +7,7 @@ import {
   MapPinIcon,
   CheckCircle2Icon,
   ChevronRightIcon,
-} from "@/components/dashboard/icons/AdminIcons";
+} from "@/Components/dashboard/icons/AdminIcons";
 import { mockUpcomingEvents } from "@/data/mockDashboardData";
 import type { UpcomingEventItem } from "@/types/dashboard-admin";
 
