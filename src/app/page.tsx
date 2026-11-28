@@ -4,11 +4,11 @@ import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
-import { useAuth } from "@/Components/auth/AuthContext";
-import EventMarquee from "@/Components/events/EventMarquee";
-import LoadingState from "@/Components/common/LoadingState";
-import ErrorState from "@/Components/common/ErrorState";
-import EmptyState from "@/Components/common/EmptyState";
+import { useAuth } from "@/components/auth/AuthContext";
+import EventMarquee from "@/components/events/EventMarquee";
+import LoadingState from "@/components/common/LoadingState";
+import ErrorState from "@/components/common/ErrorState";
+import EmptyState from "@/components/common/EmptyState";
 
 import { getEvents } from "@/lib/events";
 import { isUpcoming } from "@/lib/format";

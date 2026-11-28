@@ -1,11 +1,21 @@
+"use client";
+
+import { usePathname } from "next/navigation";
 import Link from "next/link";
-import PagodaLogo from "@/Components/common/PagodaLogo";
+import PagodaLogo from "@/components/common/PagodaLogo";
 
 const linkClass = "w-fit text-[#EADCD6] transition-colors hover:text-white";
 const headingClass =
   "text-xs font-bold uppercase tracking-[0.18em] text-gold-light";
 
 export default function Footer() {
+  const pathname = usePathname();
+
+  // Hide footer on dashboard pages
+  if (pathname.startsWith("/dashboard")) {
+    return null;
+  }
+
   return (
     <footer className="border-t border-[#4B1A28] bg-burgundy-deep text-[#F1E5DF]">
       <div className="mx-auto flex max-w-6xl flex-col gap-11 px-6 py-16 lg:px-8">

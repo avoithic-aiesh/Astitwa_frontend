@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { PagodaIcon } from "@/Components/common/PagodaLogo";
+import { PagodaIcon } from "@/components/common/PagodaLogo";
 
 type Props = {
   title: string;

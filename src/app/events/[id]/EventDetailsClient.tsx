@@ -14,7 +14,7 @@ import {
   X,
 } from "lucide-react";
 
-import { useAuth } from "@/Components/auth/AuthContext";
+import { useAuth } from "@/components/auth/AuthContext";
 
 import {
   getEvent,
@@ -26,10 +26,10 @@ import {
 import { formatLongDate, formatTimeRange } from "@/lib/format";
 import type { Event } from "@/lib/types";
 
-import StatusBadge from "@/Components/events/StatusBadge";
-import { getEventCover } from "@/Components/events/EventCard";
-import LoadingState from "@/Components/common/LoadingState";
-import PageContainer from "@/Components/common/PageContainer";
+import StatusBadge from "@/components/events/StatusBadge";
+import { getEventCover } from "@/components/events/EventCard";
+import LoadingState from "@/components/common/LoadingState";
+import PageContainer from "@/components/common/PageContainer";
 
 type Props = {
   id: string;

@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useAuth } from "@/Components/auth/AuthContext";
-import PagodaLogo from "@/Components/common/PagodaLogo";
+import { useAuth } from "@/components/auth/AuthContext";
+import PagodaLogo from "@/components/common/PagodaLogo";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 const emptySubscribe = () => () => { };
@@ -177,6 +177,11 @@ export default function Navbar() {
       )}
     </div>
   );
+
+  // Hide on dashboard pages so dashboard has full sidebar layout
+  if (pathname.startsWith("/dashboard")) {
+    return null;
+  }
 
   return (
     <header
