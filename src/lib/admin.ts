@@ -9,10 +9,10 @@ export type CreateEventData = {
   startsAt: string;
   endsAt: string;
   capacity: number;
-  /** Cover image URL (first photo). */
-  image?: string;
-  /** All photo URLs for the event gallery. */
-  images?: string[];
+  /** New events default to DRAFT on the backend — send PUBLISHED to go live. */
+  status?: Event["status"];
+  /** Cover image URL (http/https). */
+  imageUrl?: string | null;
 };
 
 export type UpdateEventData = Partial<CreateEventData> & {
@@ -29,8 +29,9 @@ export type AdminRegistration = {
   };
 };
 
+// Get every event, including drafts and cancelled ones (admin-only endpoint).
 export async function getAdminEvents(): Promise<Event[]> {
-  const body = await apiRequest<{ events: Event[] }>("/events");
+  const body = await apiRequest<{ events: Event[] }>("/events/admin/all");
   return body.events ?? [];
 }
 

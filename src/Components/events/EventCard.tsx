@@ -25,6 +25,7 @@ type Props = {
 
 export default function EventCard({ event, photoIndex }: Props) {
   const coverSrc =
+    event.imageUrl ||
     event.image ||
     (typeof photoIndex === "number"
       ? FALLBACK_PHOTOS[photoIndex % FALLBACK_PHOTOS.length]

@@ -9,9 +9,10 @@ import {
   getMyRegistrations,
   cancelRegistration,
 } from "@/lib/events";
+import { getAdminEvents, updateEvent } from "@/lib/admin";
 import { formatDateTime } from "@/lib/format";
 
-import type { Registration } from "@/lib/types";
+import type { Event, Registration } from "@/lib/types";
 
 import LoadingState from "@/Components/common/LoadingState";
 import EmptyState from "@/Components/common/EmptyState";
@@ -22,9 +23,14 @@ export default function MyEventsPage() {
   const { user, loading: authLoading } = useAuth();
 
   const [registrations, setRegistrations] = useState<Registration[]>([]);
+  const [createdEvents, setCreatedEvents] = useState<Event[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [cancellingId, setCancellingId] = useState<string | null>(null);
+  const [publishingId, setPublishingId] = useState<string | null>(null);
+
+  const isAdmin =
+    user?.role === "ADMIN" || user?.role === "SUPER_ADMIN";
 
   async function loadRegistrations() {
     setError("");
@@ -44,6 +50,11 @@ export default function MyEventsPage() {
 
     let active = true;
 
+    // Captured outside load() so closures see a non-null user.
+    const currentUserId = user.id;
+    const currentUserIsAdmin =
+      user.role === "ADMIN" || user.role === "SUPER_ADMIN";
+
     async function load() {
       setLoading(true);
       setError("");
@@ -53,6 +64,27 @@ export default function MyEventsPage() {
 
         if (active) {
           setRegistrations(data);
+        }
+
+        // Admins also see the events they organized (including drafts).
+        if (active && currentUserIsAdmin) {
+          try {
+            const all = await getAdminEvents();
+
+            if (active) {
+              setCreatedEvents(
+                all
+                  .filter((event) => event.createdBy === currentUserId)
+                  .sort(
+                    (a, b) =>
+                      new Date(a.startsAt).getTime() -
+                      new Date(b.startsAt).getTime()
+                  )
+              );
+            }
+          } catch {
+            // Non-fatal — the "created by you" section just stays empty.
+          }
         }
       } catch (err) {
         if (active) {
@@ -97,6 +129,32 @@ export default function MyEventsPage() {
       );
     } finally {
       setCancellingId(null);
+    }
+  }
+
+  async function handlePublish(createdEvent: Event) {
+    setPublishingId(createdEvent.id);
+    setError("");
+
+    try {
+      await updateEvent(createdEvent.id, { status: "PUBLISHED" });
+
+      // Reflect the change locally so the badge flips to Published at once.
+      setCreatedEvents((previous) =>
+        previous.map((item) =>
+          item.id === createdEvent.id
+            ? { ...item, status: "PUBLISHED" }
+            : item
+        )
+      );
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Unable to publish the event."
+      );
+    } finally {
+      setPublishingId(null);
     }
   }
 
@@ -238,6 +296,103 @@ export default function MyEventsPage() {
         <div className="mb-6 rounded-xl border border-rose-border bg-rose-soft p-4 text-sm text-primary">
           {error}
         </div>
+      )}
+
+      {isAdmin && (
+        <section className="mb-12">
+          <div className="mb-5">
+            <h2 className="font-display text-2xl font-bold text-foreground">
+              Events You Created
+            </h2>
+            <p className="mt-1 text-sm text-muted">
+              Events you&apos;ve organized. Drafts are hidden from members
+              until you publish them.
+            </p>
+          </div>
+
+          {createdEvents.length === 0 ? (
+            <EmptyState
+              title="No events created yet"
+              message="Use the + Add Event button in the navbar to create your first event."
+            />
+          ) : (
+            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              {createdEvents.map((event) => (
+                <article
+                  key={event.id}
+                  className="flex h-full flex-col rounded-xl border border-border bg-surface p-5 shadow-sm"
+                >
+                  <div className="mb-3 flex items-start justify-between gap-3">
+                    <h3 className="text-lg font-bold text-foreground">
+                      {event.title}
+                    </h3>
+
+                    <StatusBadge status={event.status} />
+                  </div>
+
+                  <div className="flex flex-1 flex-col gap-3 text-sm text-muted">
+                    <p>
+                      <span className="font-medium text-foreground">
+                        Venue:
+                      </span>{" "}
+                      {event.venue}
+                    </p>
+
+                    <p>
+                      <span className="font-medium text-foreground">
+                        Starts:
+                      </span>{" "}
+                      {formatDateTime(event.startsAt)}
+                    </p>
+
+                    <p>
+                      <span className="font-medium text-foreground">
+                        Ends:
+                      </span>{" "}
+                      {formatDateTime(event.endsAt)}
+                    </p>
+
+                    <p>
+                      <span className="font-medium text-foreground">
+                        Registered:
+                      </span>{" "}
+                      {event.registeredCount ?? 0} / {event.capacity}
+                    </p>
+                  </div>
+
+                  <div className="mt-5 flex flex-wrap items-center gap-4 border-t border-border pt-4">
+                    {event.status === "DRAFT" && (
+                      <button
+                        type="button"
+                        onClick={() => handlePublish(event)}
+                        disabled={publishingId === event.id}
+                        className="cursor-pointer rounded-full bg-primary px-4 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60"
+                      >
+                        {publishingId === event.id
+                          ? "Publishing..."
+                          : "Publish"}
+                      </button>
+                    )}
+
+                    <Link
+                      href={`/events/${event.id}`}
+                      className="text-sm font-medium text-primary hover:underline"
+                    >
+                      View details →
+                    </Link>
+
+                    <Link
+                      href={`/admin/events/${event.id}/edit`}
+                      className="text-sm font-medium text-secondary hover:underline"
+                    >
+                      Edit →
+                    </Link>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
       )}
 
       <section className="mb-12">

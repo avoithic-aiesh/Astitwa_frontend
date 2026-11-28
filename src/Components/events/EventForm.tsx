@@ -47,12 +47,11 @@ export default function EventForm({ event, onSuccess }: Props) {
     endsAt: event ? toLocalDateTime(event.endsAt) : "",
     capacity: event ? String(event.capacity) : "",
     status: event?.status ?? "PUBLISHED",
-    photos:
-      event?.images && event.images.length > 0
-        ? event.images
-        : event?.image
-          ? [event.image]
-          : [],
+    photos: event?.imageUrl
+      ? [event.imageUrl]
+      : event?.image
+        ? [event.image]
+        : [],
   });
 
   const [error, setError] = useState("");
@@ -166,9 +165,10 @@ export default function EventForm({ event, onSuccess }: Props) {
       startsAt: new Date(values.startsAt).toISOString(),
       endsAt: new Date(values.endsAt).toISOString(),
       capacity: Number(values.capacity),
-      ...(photoUrls.length > 0
-        ? { image: photoUrls[0], images: photoUrls }
-        : {}),
+      // The backend defaults new events to DRAFT, which hides them from the
+      // public events list — publish immediately so they show up right away.
+      ...(event ? {} : { status: "PUBLISHED" as const }),
+      imageUrl: photoUrls[0] ?? null,
     };
 
     try {
@@ -330,6 +330,7 @@ export default function EventForm({ event, onSuccess }: Props) {
               disabled={saving}
             >
               <option value="PUBLISHED">Published</option>
+              <option value="DRAFT">Draft</option>
               <option value="CANCELLED">Cancelled</option>
             </select>
           </div>

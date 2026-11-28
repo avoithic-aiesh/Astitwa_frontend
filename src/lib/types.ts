@@ -14,7 +14,7 @@ export type User = {
 
 
 
-export type EventStatus = "PUBLISHED" | "CANCELLED";
+export type EventStatus = "DRAFT" | "PUBLISHED" | "CANCELLED";
 
 export type Event = {
   id: string;
@@ -30,8 +30,9 @@ export type Event = {
   createdAt?: string;
   category?: string;
   tags?: string[];
+  /** Legacy frontend field; the backend returns `imageUrl`. */
   image?: string;
-  images?: string[];
+  imageUrl?: string | null;
 };
 
 
