@@ -14,7 +14,7 @@ export type User = {
 
 
 
-export type EventStatus = "PUBLISHED" | "CANCELLED";
+export type EventStatus = "DRAFT" | "PUBLISHED" | "CANCELLED";
 
 export type Event = {
   id: string;

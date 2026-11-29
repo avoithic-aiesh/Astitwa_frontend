@@ -7,9 +7,9 @@ interface SidebarLogoProps {
 
 export function SidebarLogo({ onNavigate }: SidebarLogoProps) {
   return (
-    <div className="flex flex-col items-center px-4 pt-6 pb-4 text-center select-none">
+    <div className="flex flex-col items-center px-4 pt-5 pb-3 text-center select-none">
       <Link
-        href="/dashboard"
+        href="/admin"
         onClick={onNavigate}
         className="group flex flex-col items-center focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/50 rounded-lg p-1 transition-transform active:scale-95"
         aria-label="Eventra Dashboard Home"

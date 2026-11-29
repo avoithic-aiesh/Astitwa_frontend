@@ -12,7 +12,7 @@ export default function Footer() {
   const pathname = usePathname();
 
   // Hide footer on dashboard pages
-  if (pathname.startsWith("/dashboard")) {
+  if (pathname.startsWith("/admin")) {
     return null;
   }
 

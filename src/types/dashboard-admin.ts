@@ -13,22 +13,6 @@ export interface MetricCardData {
   iconName: "events" | "registrations" | "posts" | "team";
 }
 
-export type EventStatus = "Upcoming" | "Ongoing" | "Completed";
-
-export interface UpcomingEventItem {
-  id: string;
-  title: string;
-  category: string;
-  date: string;
-  time: string;
-  venue: string;
-  status: EventStatus;
-  registeredCount: number;
-  capacity: number;
-  imageUrl?: string;
-  featured?: boolean;
-}
-
 export interface ConnectedSocialAccount {
   platform: "facebook" | "instagram";
   accountName: string;

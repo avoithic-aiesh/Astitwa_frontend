@@ -1,5 +1,5 @@
 
-import type { Event } from "./types";
+import type { Event, EventStatus } from "./types";
 import { apiRequest } from "./api";
 
 export type CreateEventData = {
@@ -9,10 +9,10 @@ export type CreateEventData = {
   startsAt: string;
   endsAt: string;
   capacity: number;
-  /** Cover image URL (first photo). */
-  image?: string;
-  /** All photo URLs for the event gallery. */
-  images?: string[];
+  /** New events default to DRAFT in the backend. */
+  status?: EventStatus;
+  /** Event poster / cover image URL. */
+  imageUrl?: string;
 };
 
 export type UpdateEventData = Partial<CreateEventData> & {
@@ -30,7 +30,7 @@ export type AdminRegistration = {
 };
 
 export async function getAdminEvents(): Promise<Event[]> {
-  const body = await apiRequest<{ events: Event[] }>("/events");
+  const body = await apiRequest<{ events: Event[] }>("/events/admin/all");
   return body.events ?? [];
 }
 
@@ -58,8 +58,18 @@ export async function updateEvent(
   return body.event;
 }
 
+export async function publishEvent(id: string): Promise<Event> {
+  return updateEvent(id, { status: "PUBLISHED" });
+}
+
 export async function cancelEvent(id: string): Promise<Event> {
   return updateEvent(id, { status: "CANCELLED" });
+}
+
+export async function deleteEvent(id: string): Promise<void> {
+  await apiRequest(`/events/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+  });
 }
 
 export async function getEventRegistrations(

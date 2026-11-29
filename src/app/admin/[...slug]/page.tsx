@@ -16,7 +16,7 @@ async function SectionContent({ params }: SlugPageProps) {
   const { slug } = await params;
   const mainSegment = slug[0] || "";
   const subpath = slug.slice(1).join("/");
-  const currentPath = `/dashboard/${slug.join("/")}`;
+  const currentPath = `/admin/${slug.join("/")}`;
   const sectionName = slug
     .map((s) => s.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()))
     .join(" › ");

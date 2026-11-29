@@ -1,7 +1,6 @@
 import type {
   DateRange,
   MetricCardData,
-  UpcomingEventItem,
   ConnectedSocialAccount,
   SocialPublishingStats,
   CalendarPostItem,
@@ -36,7 +35,7 @@ export function getMetricsByDateRange(range: DateRange): MetricCardData[] {
           subInfo: "4 Upcoming · 10 Completed",
           secondaryInfo: "Next: Indra Jatra Gala",
           badge: "Active",
-          href: "/dashboard/events",
+          href: "/admin/events",
           iconName: "events",
         },
         {
@@ -48,7 +47,7 @@ export function getMetricsByDateRange(range: DateRange): MetricCardData[] {
           subInfo: "92% avg capacity filled",
           secondaryInfo: "128 tickets remaining",
           badge: "Trending",
-          href: "/dashboard/events/registrations",
+          href: "/admin/events/registrations",
           iconName: "registrations",
         },
         {
@@ -60,7 +59,7 @@ export function getMetricsByDateRange(range: DateRange): MetricCardData[] {
           subInfo: "12 Scheduled · 5 Drafts",
           secondaryInfo: "3 Pending approvals",
           badge: "Social",
-          href: "/dashboard/post-scheduling",
+          href: "/admin/post-scheduling",
           iconName: "posts",
         },
         {
@@ -72,7 +71,7 @@ export function getMetricsByDateRange(range: DateRange): MetricCardData[] {
           subInfo: "8 Tasks completed this week",
           secondaryInfo: "4 Tasks in progress",
           badge: "Team",
-          href: "/dashboard/user-management",
+          href: "/admin/user-management",
           iconName: "team",
         },
       ];
@@ -87,7 +86,7 @@ export function getMetricsByDateRange(range: DateRange): MetricCardData[] {
           subInfo: "8 Upcoming · 40 Completed",
           secondaryInfo: "Avg 310 attendees per event",
           badge: "Quarterly",
-          href: "/dashboard/events",
+          href: "/admin/events",
           iconName: "events",
         },
         {
@@ -99,7 +98,7 @@ export function getMetricsByDateRange(range: DateRange): MetricCardData[] {
           subInfo: "88% avg venue capacity",
           secondaryInfo: "4.8/5 avg attendee rating",
           badge: "High Growth",
-          href: "/dashboard/events/registrations",
+          href: "/admin/events/registrations",
           iconName: "registrations",
         },
         {
@@ -111,7 +110,7 @@ export function getMetricsByDateRange(range: DateRange): MetricCardData[] {
           subInfo: "18 Scheduled · 9 Drafts",
           secondaryInfo: "124k total engagement",
           badge: "Organic",
-          href: "/dashboard/post-scheduling",
+          href: "/admin/post-scheduling",
           iconName: "posts",
         },
         {
@@ -123,7 +122,7 @@ export function getMetricsByDateRange(range: DateRange): MetricCardData[] {
           subInfo: "112 Tasks completed to date",
           secondaryInfo: "98% on-time completion",
           badge: "Staffed",
-          href: "/dashboard/user-management",
+          href: "/admin/user-management",
           iconName: "team",
         },
       ];
@@ -139,7 +138,7 @@ export function getMetricsByDateRange(range: DateRange): MetricCardData[] {
           subInfo: "6 Upcoming · 18 Completed",
           secondaryInfo: "2 Flagship festivals slated",
           badge: "Live Cycle",
-          href: "/dashboard/events",
+          href: "/admin/events",
           iconName: "events",
         },
         {
@@ -151,7 +150,7 @@ export function getMetricsByDateRange(range: DateRange): MetricCardData[] {
           subInfo: "89% average capacity filled",
           secondaryInfo: "Top: Indra Jatra Walk (380)",
           badge: "High Demand",
-          href: "/dashboard/events/registrations",
+          href: "/admin/events/registrations",
           iconName: "registrations",
         },
         {
@@ -163,7 +162,7 @@ export function getMetricsByDateRange(range: DateRange): MetricCardData[] {
           subInfo: "18 Scheduled · 4 Drafts",
           secondaryInfo: "3 Posts pending approval",
           badge: "Active",
-          href: "/dashboard/post-scheduling",
+          href: "/admin/post-scheduling",
           iconName: "posts",
         },
         {
@@ -175,63 +174,12 @@ export function getMetricsByDateRange(range: DateRange): MetricCardData[] {
           subInfo: "3 Tasks awaiting review",
           secondaryInfo: "1 Overdue reminder",
           badge: "Coordinated",
-          href: "/dashboard/user-management",
+          href: "/admin/user-management",
           iconName: "team",
         },
       ];
   }
 }
-
-export const mockUpcomingEvents: UpcomingEventItem[] = [
-  {
-    id: "evt-01",
-    title: "Indra Jatra Cultural Gala & Mask Dance",
-    category: "Heritage Festival",
-    date: "Dec 05, 2026",
-    time: "10:00 AM - 5:00 PM",
-    venue: "Basantapur Durbar Square, Kathmandu",
-    status: "Upcoming",
-    registeredCount: 380,
-    capacity: 450,
-    featured: true,
-  },
-  {
-    id: "evt-02",
-    title: "Heritage Walk: Old Ward 16 Architecture",
-    category: "Guided Tour",
-    date: "Dec 12, 2026",
-    time: "07:30 AM - 11:30 AM",
-    venue: "Chettrapati to Balaju Waterfalls",
-    status: "Upcoming",
-    registeredCount: 195,
-    capacity: 200,
-    featured: false,
-  },
-  {
-    id: "evt-03",
-    title: "Traditional Newari Dhime & Flute Workshop",
-    category: "Music & Art",
-    date: "Dec 18, 2026",
-    time: "02:00 PM - 06:00 PM",
-    venue: "Patan Museum Courtyard, Lalitpur",
-    status: "Ongoing",
-    registeredCount: 72,
-    capacity: 80,
-    featured: false,
-  },
-  {
-    id: "evt-04",
-    title: "Kumari Jatra Youth Volunteers Orientation",
-    category: "Community Meeting",
-    date: "Dec 22, 2026",
-    time: "03:00 PM - 05:30 PM",
-    venue: "Eventra Cultural Auditorium, Thamel",
-    status: "Upcoming",
-    registeredCount: 110,
-    capacity: 150,
-    featured: false,
-  },
-];
 
 export const mockSocialAccounts: ConnectedSocialAccount[] = [
   {
@@ -353,7 +301,7 @@ export const mockPendingActions: PendingActionItem[] = [
     severity: "high",
     dueText: "Due by 05:00 PM today",
     actionText: "Review Posts (3)",
-    actionHref: "/dashboard/content-approval",
+    actionHref: "/admin/content-approval",
   },
   {
     id: "act-2",
@@ -363,7 +311,7 @@ export const mockPendingActions: PendingActionItem[] = [
     severity: "high",
     dueText: "1 day overdue",
     actionText: "Resolve Task",
-    actionHref: "/dashboard/task-management",
+    actionHref: "/admin/task-management",
   },
   {
     id: "act-3",
@@ -373,7 +321,7 @@ export const mockPendingActions: PendingActionItem[] = [
     severity: "medium",
     dueText: "Starts Dec 05, 2026",
     actionText: "View Event Dashboard",
-    actionHref: "/dashboard/events",
+    actionHref: "/admin/events",
   },
   {
     id: "act-4",
@@ -383,7 +331,7 @@ export const mockPendingActions: PendingActionItem[] = [
     severity: "medium",
     dueText: "Failed 2 hrs ago",
     actionText: "Retry Post",
-    actionHref: "/dashboard/post-scheduling",
+    actionHref: "/admin/post-scheduling",
   },
 ];
 
@@ -494,7 +442,7 @@ export const mockNotifications = [
     message: "Indra Jatra Gala has crossed 380 registrations (84% capacity).",
     time: "10m ago",
     read: false,
-    link: "/dashboard/events",
+    link: "/admin/events",
   },
   {
     id: "notif-2",
@@ -502,7 +450,7 @@ export const mockNotifications = [
     message: "Sneha submitted 'Lakhey Mask Master Craftsman' for review.",
     time: "25m ago",
     read: false,
-    link: "/dashboard/content-approval",
+    link: "/admin/content-approval",
   },
   {
     id: "notif-3",
@@ -510,7 +458,7 @@ export const mockNotifications = [
     message: "Sound permit for Ward 16 walk is pending approval.",
     time: "2h ago",
     read: false,
-    link: "/dashboard/task-management",
+    link: "/admin/task-management",
   },
   {
     id: "notif-4",
@@ -518,7 +466,7 @@ export const mockNotifications = [
     message: "Your Facebook post on Patan Durbar was successfully shared.",
     time: "4h ago",
     read: true,
-    link: "/dashboard/post-scheduling",
+    link: "/admin/post-scheduling",
   },
   {
     id: "notif-5",
@@ -526,6 +474,6 @@ export const mockNotifications = [
     message: "Meta Graph API token refreshed for @eventra.heritage.",
     time: "1d ago",
     read: true,
-    link: "/dashboard/settings",
+    link: "/admin/settings",
   },
 ];
