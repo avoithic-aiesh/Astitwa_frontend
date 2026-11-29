@@ -46,17 +46,21 @@ function EditEventContent() {
   }, [params.id]);
 
   function handleSuccess() {
-    router.push("/admin?updated=true");
+    router.push("/admin/events");
+  }
+
+  function handleDeleted() {
+    router.push("/admin/events");
   }
 
   return (
     <AdminGuard>
       <PageContainer>
-        <div className="mb-8">
+        <div className="mx-auto mb-8 max-w-3xl">
           <button
             type="button"
             onClick={() => router.back()}
-            className="mb-4 text-sm font-medium text-muted transition hover:text-primary"
+            className="mb-5 text-sm font-medium text-muted transition hover:text-primary"
           >
             ← Back
           </button>
@@ -75,11 +79,12 @@ function EditEventContent() {
         ) : error ? (
           <ErrorState message={error} />
         ) : event ? (
-          <div className="max-w-3xl rounded-xl border border-border bg-surface p-6 shadow-sm sm:p-8">
+          <div className="mx-auto max-w-3xl rounded-2xl border border-border bg-surface p-7 shadow-sm sm:p-9">
             <EventForm
               key={event.id}
               event={event}
               onSuccess={handleSuccess}
+              onDeleted={handleDeleted}
             />
           </div>
         ) : null}

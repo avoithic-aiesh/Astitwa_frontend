@@ -1,48 +1,52 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useAuth } from "@/components/auth/AuthContext";
-import AdminGuard from "@/components/auth/AdminGuard";
-import PageContainer from "@/components/common/PageContainer";
+import { DashboardHeader } from "@/components/dashboard/admin/DashboardHeader";
+import { OverviewMetrics } from "@/components/dashboard/admin/OverviewMetrics";
+import { SocialMediaOverview } from "@/components/dashboard/admin/SocialMediaOverview";
+import { ContentCalendarPreview } from "@/components/dashboard/admin/ContentCalendarPreview";
+import { AnalyticsCharts } from "@/components/dashboard/admin/AnalyticsCharts";
+import {
+  getMetricsByDateRange,
+  mockSocialAccounts,
+  mockSocialStats,
+} from "@/data/mockDashboardData";
+import type { DateRange } from "@/types/dashboard-admin";
 
-export default function AdminPage() {
-  const { user, logout } = useAuth();
-  const router = useRouter();
+export default function DashboardPage() {
+  const selectedRange: DateRange = "30d";
 
-  async function handleLogout() {
-    await logout();
-    router.replace("/login");
-  }
+  const metrics = getMetricsByDateRange(selectedRange);
 
   return (
-    <AdminGuard>
-      <PageContainer>
-        <div className="rounded-2xl border border-border bg-surface p-8 shadow-sm">
-          <p className="text-xs font-bold uppercase tracking-[0.2em] text-secondary">
-            Organizer Workspace
-          </p>
+    <div className="min-h-full pb-16">
+      {/* 1. Welcome Header, Org Identity, Date Filter, and Quick Actions */}
+      <DashboardHeader />
 
-          <h1 className="font-display mt-2 text-3xl font-bold text-primary">
-            Admin Dashboard
-          </h1>
+      {/* Main Workspace Body */}
+      <div className="mx-auto max-w-[1600px] px-4 py-8 sm:px-6 lg:px-8 space-y-10">
+        {/* 2. Four Summary Cards */}
+        <section aria-label="Key Performance Indicators">
+          <OverviewMetrics metrics={metrics} />
+        </section>
 
-          <p className="mt-4 text-foreground">
-            Welcome, <span className="font-semibold">{user?.fullName}</span>!
-          </p>
+        {/* 3. Social Media Overview */}
+        <section aria-label="Social Media Overview">
+          <SocialMediaOverview
+            accounts={mockSocialAccounts}
+            stats={mockSocialStats}
+          />
+        </section>
 
-          <p className="mt-2 text-sm text-muted">
-            Role: <span className="font-medium text-foreground">{user?.role}</span>
-          </p>
+        {/* 4. Content Calendar Preview */}
+        <section aria-label="Content Calendar Preview">
+          <ContentCalendarPreview />
+        </section>
 
-          <button
-            type="button"
-            onClick={handleLogout}
-            className="mt-6 cursor-pointer rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-primary-hover"
-          >
-            Logout
-          </button>
-        </div>
-      </PageContainer>
-    </AdminGuard>
+        {/* 5. Analytics & Performance Charts */}
+        <section aria-label="Performance Analytics">
+          <AnalyticsCharts />
+        </section>
+      </div>
+    </div>
   );
 }

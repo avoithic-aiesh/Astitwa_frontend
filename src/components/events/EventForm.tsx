@@ -1,11 +1,12 @@
-
 "use client";
 
 import Image from "next/image";
-import { useState, type FormEvent } from "react";
+import { useState, type ChangeEvent, type FormEvent } from "react";
+import { CalendarDaysIcon } from "@/components/dashboard/icons/AdminIcons";
 import type { Event, EventStatus } from "@/lib/types";
 import {
   createEvent,
+  deleteEvent,
   updateEvent,
   type CreateEventData,
 } from "@/lib/admin";
@@ -13,6 +14,7 @@ import {
 type Props = {
   event?: Event;
   onSuccess: (event: Event) => void;
+  onDeleted?: () => void;
 };
 
 type FormValues = {
@@ -23,7 +25,7 @@ type FormValues = {
   endsAt: string;
   capacity: string;
   status: EventStatus;
-  photos: string[];
+  photoUrl: string;
 };
 
 function toLocalDateTime(value: string): string {
@@ -38,7 +40,29 @@ function toLocalDateTime(value: string): string {
     .slice(0, 16);
 }
 
-export default function EventForm({ event, onSuccess }: Props) {
+function openPicker(input: HTMLInputElement | null) {
+  if (!input) return;
+
+  try {
+    input.showPicker?.();
+  } catch {
+    input.focus();
+  }
+}
+
+const statusLabels: Record<EventStatus, string> = {
+  DRAFT: "Draft",
+  PUBLISHED: "Published",
+  CANCELLED: "Cancelled",
+};
+
+const statusTransitions: Record<EventStatus, EventStatus[]> = {
+  DRAFT: ["PUBLISHED", "CANCELLED"],
+  PUBLISHED: ["DRAFT", "CANCELLED"],
+  CANCELLED: ["PUBLISHED"],
+};
+
+export default function EventForm({ event, onSuccess, onDeleted }: Props) {
   const [values, setValues] = useState<FormValues>({
     title: event?.title ?? "",
     description: event?.description ?? "",
@@ -46,51 +70,71 @@ export default function EventForm({ event, onSuccess }: Props) {
     startsAt: event ? toLocalDateTime(event.startsAt) : "",
     endsAt: event ? toLocalDateTime(event.endsAt) : "",
     capacity: event ? String(event.capacity) : "",
-    status: event?.status ?? "PUBLISHED",
-    photos:
-      event?.images && event.images.length > 0
-        ? event.images
-        : event?.image
-          ? [event.image]
-          : [],
+    status: event?.status ?? "DRAFT",
+    photoUrl:
+      event?.imageUrl ||
+      event?.image ||
+      (event?.images && event.images.length > 0 ? event.images[0] : "") ||
+      "",
   });
 
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
 
   const isEditing = Boolean(event);
+  const statusOptions: EventStatus[] = event
+    ? [event.status, ...statusTransitions[event.status]]
+    : ["DRAFT", "PUBLISHED"];
 
-  function handleChange(
-    field: keyof FormValues,
-    value: string
-  ) {
+  function handleChange(field: keyof FormValues, value: string) {
     setValues((previous) => ({
       ...previous,
       [field]: value,
     }));
   }
 
-  function handlePhotoChange(index: number, value: string) {
-    setValues((previous) => ({
-      ...previous,
-      photos: previous.photos.map((photo, i) =>
-        i === index ? value : photo
-      ),
-    }));
-  }
+  async function handlePhotoUpload(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
 
-  function addPhoto() {
-    setValues((previous) => ({
-      ...previous,
-      photos: [...previous.photos, ""],
-    }));
-  }
+    if (!file) return;
 
-  function removePhoto(index: number) {
-    setValues((previous) => ({
-      ...previous,
-      photos: previous.photos.filter((_, i) => i !== index),
-    }));
+    if (!file.type.startsWith("image/")) {
+      setError("Please choose an image file for the event photo.");
+      return;
+    }
+
+    setUploadingPhoto(true);
+    setError("");
+
+    try {
+      const formData = new FormData();
+
+      formData.append("file", file);
+
+      const response = await fetch("/api/uploads", {
+        method: "POST",
+        body: formData,
+      });
+      const body = (await response.json()) as {
+        url?: string;
+        error?: string;
+      };
+
+      if (!response.ok || !body.url) {
+        throw new Error(body.error ?? "Could not upload the image.");
+      }
+
+      setValues((previous) => ({ ...previous, photoUrl: body.url as string }));
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Could not upload the image."
+      );
+    } finally {
+      setUploadingPhoto(false);
+      e.target.value = "";
+    }
   }
 
   function validate(): string | null {
@@ -104,10 +148,7 @@ export default function EventForm({ event, onSuccess }: Props) {
     const start = new Date(values.startsAt);
     const end = new Date(values.endsAt);
 
-    if (
-      Number.isNaN(start.getTime()) ||
-      Number.isNaN(end.getTime())
-    ) {
+    if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
       return "Please enter valid dates and times.";
     }
 
@@ -125,19 +166,24 @@ export default function EventForm({ event, onSuccess }: Props) {
       return "Capacity must be a positive whole number.";
     }
 
-    const photoUrls = values.photos
-      .map((photo) => photo.trim())
-      .filter(Boolean);
+    const photo = values.photoUrl.trim();
 
-    for (const photo of photoUrls) {
+    if (photo) {
+      if (photo.length > 500) {
+        return "Event photo URL must be 500 characters or fewer.";
+      }
+
+      let isHttpImage = false;
+
       try {
         const url = new URL(photo);
-
-        if (url.protocol !== "http:" && url.protocol !== "https:") {
-          return "Photo URLs must start with http:// or https://.";
-        }
+        isHttpImage = url.protocol === "http:" || url.protocol === "https:";
       } catch {
-        return "Please enter valid photo URLs (including http:// or https://).";
+        // Invalid URL.
+      }
+
+      if (!isHttpImage) {
+        return "Event photo must be a hosted http(s) image URL.";
       }
     }
 
@@ -155,9 +201,7 @@ export default function EventForm({ event, onSuccess }: Props) {
       return;
     }
 
-    const photoUrls = values.photos
-      .map((photo) => photo.trim())
-      .filter(Boolean);
+    const photo = values.photoUrl.trim();
 
     const data: CreateEventData = {
       title: values.title.trim(),
@@ -166,9 +210,8 @@ export default function EventForm({ event, onSuccess }: Props) {
       startsAt: new Date(values.startsAt).toISOString(),
       endsAt: new Date(values.endsAt).toISOString(),
       capacity: Number(values.capacity),
-      ...(photoUrls.length > 0
-        ? { image: photoUrls[0], images: photoUrls }
-        : {}),
+      status: values.status,
+      ...(photo ? { imageUrl: photo } : {}),
     };
 
     try {
@@ -179,9 +222,7 @@ export default function EventForm({ event, onSuccess }: Props) {
       if (event) {
         savedEvent = await updateEvent(event.id, {
           ...data,
-          ...(values.status !== event.status
-            ? { status: values.status }
-            : {}),
+          ...(values.status !== event.status ? { status: values.status } : {}),
         });
       } else {
         savedEvent = await createEvent(data);
@@ -199,14 +240,37 @@ export default function EventForm({ event, onSuccess }: Props) {
     }
   }
 
-  const inputClass =
-    "w-full rounded-lg border border-border bg-surface px-4 py-2.5 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20 disabled:opacity-60";
+  async function handleDelete() {
+    if (!event) return;
 
-  const labelClass =
-    "mb-1.5 block text-sm font-medium text-foreground";
+    const confirmed = window.confirm(
+      `Delete "${event.title}"? This cannot be undone.`
+    );
+
+    if (!confirmed) return;
+
+    setDeleting(true);
+    setError("");
+
+    try {
+      await deleteEvent(event.id);
+      onDeleted?.();
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Could not delete the event."
+      );
+    } finally {
+      setDeleting(false);
+    }
+  }
+
+  const inputClass =
+    "w-full rounded-lg border border-border bg-surface px-4 py-3 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20 disabled:opacity-60";
+
+  const labelClass = "mb-2 block text-sm font-medium text-foreground";
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-5">
+    <form onSubmit={handleSubmit} className="space-y-6">
       <div>
         <label htmlFor="title" className={labelClass}>
           Event Title *
@@ -226,14 +290,12 @@ export default function EventForm({ event, onSuccess }: Props) {
 
       <div>
         <label htmlFor="description" className={labelClass}>
-          Description
+          Event Description
         </label>
         <textarea
           id="description"
           value={values.description}
-          onChange={(e) =>
-            handleChange("description", e.target.value)
-          }
+          onChange={(e) => handleChange("description", e.target.value)}
           className={inputClass}
           placeholder="Describe your event"
           rows={4}
@@ -258,43 +320,63 @@ export default function EventForm({ event, onSuccess }: Props) {
         />
       </div>
 
-      <div className="grid gap-5 sm:grid-cols-2">
+      <div className="grid gap-6 sm:grid-cols-2">
         <div>
           <label htmlFor="startsAt" className={labelClass}>
-            Start Date & Time *
+            Start Date &amp; Time *
           </label>
-          <input
-            id="startsAt"
-            type="datetime-local"
-            value={values.startsAt}
-            onChange={(e) =>
-              handleChange("startsAt", e.target.value)
-            }
-            className={inputClass}
-            required
-            disabled={saving}
-          />
+          <div className="relative">
+            <input
+              id="startsAt"
+              type="datetime-local"
+              value={values.startsAt}
+              onChange={(e) => handleChange("startsAt", e.target.value)}
+              onClick={(e) => openPicker(e.currentTarget)}
+              className={`${inputClass} datetime-local-input pr-10`}
+              required
+              disabled={saving}
+            />
+            <button
+              type="button"
+              onClick={(e) => openPicker(e.currentTarget.parentElement?.querySelector("input") ?? null)}
+              aria-label="Open start date and time picker"
+              className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-primary transition-colors hover:bg-rose-soft disabled:opacity-60"
+              disabled={saving}
+            >
+              <CalendarDaysIcon size={18} />
+            </button>
+          </div>
         </div>
 
         <div>
           <label htmlFor="endsAt" className={labelClass}>
-            End Date & Time *
+            End Date &amp; Time *
           </label>
-          <input
-            id="endsAt"
-            type="datetime-local"
-            value={values.endsAt}
-            onChange={(e) =>
-              handleChange("endsAt", e.target.value)
-            }
-            className={inputClass}
-            required
-            disabled={saving}
-          />
+          <div className="relative">
+            <input
+              id="endsAt"
+              type="datetime-local"
+              value={values.endsAt}
+              onChange={(e) => handleChange("endsAt", e.target.value)}
+              onClick={(e) => openPicker(e.currentTarget)}
+              className={`${inputClass} datetime-local-input pr-10`}
+              required
+              disabled={saving}
+            />
+            <button
+              type="button"
+              onClick={(e) => openPicker(e.currentTarget.parentElement?.querySelector("input") ?? null)}
+              aria-label="Open end date and time picker"
+              className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-primary transition-colors hover:bg-rose-soft disabled:opacity-60"
+              disabled={saving}
+            >
+              <CalendarDaysIcon size={18} />
+            </button>
+          </div>
         </div>
       </div>
 
-      <div className="grid gap-5 sm:grid-cols-2">
+      <div className="grid gap-6 sm:grid-cols-2">
         <div>
           <label htmlFor="capacity" className={labelClass}>
             Maximum Capacity *
@@ -305,9 +387,7 @@ export default function EventForm({ event, onSuccess }: Props) {
             min="1"
             step="1"
             value={values.capacity}
-            onChange={(e) =>
-              handleChange("capacity", e.target.value)
-            }
+            onChange={(e) => handleChange("capacity", e.target.value)}
             className={inputClass}
             placeholder="e.g. 100"
             required
@@ -315,120 +395,103 @@ export default function EventForm({ event, onSuccess }: Props) {
           />
         </div>
 
-        {isEditing && (
-          <div>
-            <label htmlFor="status" className={labelClass}>
-              Event Status
-            </label>
-            <select
-              id="status"
-              value={values.status}
-              onChange={(e) =>
-                handleChange("status", e.target.value)
-              }
-              className={inputClass}
-              disabled={saving}
-            >
-              <option value="PUBLISHED">Published</option>
-              <option value="CANCELLED">Cancelled</option>
-            </select>
-          </div>
-        )}
+        <div>
+          <label htmlFor="status" className={labelClass}>
+            {isEditing ? "Event Status" : "Save Event As"}
+          </label>
+          <select
+            id="status"
+            value={values.status}
+            onChange={(e) => handleChange("status", e.target.value)}
+            className={inputClass}
+            disabled={saving}
+          >
+            {statusOptions.map((status) => (
+              <option key={status} value={status}>
+                {statusLabels[status]}
+              </option>
+            ))}
+          </select>
+        </div>
       </div>
 
       <div>
-        <div className="mb-1.5 flex items-center gap-2">
+        <div className="mb-2 flex items-center gap-2">
           <span className="text-sm font-medium text-foreground">
-            Event Photos
+            Event Photo / Poster
           </span>
           <span className="rounded-full bg-rose-soft px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-secondary">
             Optional
           </span>
         </div>
-        <p className="mb-2.5 text-xs text-muted">
-          Paste image URLs — the first one becomes the event&apos;s cover
-          photo. You can skip this entirely.
+        <p className="mb-3 text-xs text-muted">
+          Upload a poster (JPG, PNG, WebP, GIF up to 5 MB), or paste a hosted
+          image URL below.
         </p>
 
-        {values.photos.length === 0 && (
-          <p className="mb-2.5 rounded-lg border border-dashed border-border px-4 py-3 text-xs text-muted">
-            No photos added yet — the event will use the default cover image.
-          </p>
-        )}
-
-        <div className="space-y-2.5">
-          {values.photos.map((photo, index) => (
-            <div key={index} className="flex items-center gap-2.5">
-              <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-lg border border-border bg-rose-soft">
-                {photo.trim() ? (
-                  <Image
-                    src={photo.trim()}
-                    alt={`Photo ${index + 1}`}
-                    fill
-                    unoptimized
-                    sizes="48px"
-                    className="object-cover"
-                  />
-                ) : (
-                  <span className="flex h-full w-full items-center justify-center text-[10px] font-semibold uppercase tracking-wide text-muted">
-                    URL
-                  </span>
-                )}
-              </div>
-
-              <input
-                type="text"
-                value={photo}
-                onChange={(e) => handlePhotoChange(index, e.target.value)}
-                className={inputClass}
-                placeholder="https://example.com/photo.jpg"
-                disabled={saving}
+        <div className="flex items-start gap-5">
+          <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-lg border border-border bg-rose-soft">
+            {values.photoUrl.trim() ? (
+              <Image
+                src={values.photoUrl.trim()}
+                alt="Event photo preview"
+                fill
+                unoptimized
+                sizes="96px"
+                className="object-cover"
               />
+            ) : (
+              <span className="flex h-full w-full items-center justify-center px-2 text-center text-[10px] font-semibold uppercase tracking-wide text-muted">
+                No photo
+              </span>
+            )}
+          </div>
 
+          <div className="flex-1 space-y-2.5">
+            <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-primary/40 bg-rose-soft px-4 py-2 text-sm font-semibold text-primary transition-colors hover:bg-rose-tint">
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                aria-hidden="true"
+              >
+                <path d="M12 16V4m0 0L8 8m4-4 4 4M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" />
+              </svg>
+              {uploadingPhoto ? "Uploading..." : "Upload Photo"}
+              <input
+                type="file"
+                accept="image/*"
+                onChange={handlePhotoUpload}
+                className="hidden"
+                disabled={saving || uploadingPhoto}
+              />
+            </label>
+
+            <input
+              type="url"
+              value={values.photoUrl}
+              onChange={(e) => handleChange("photoUrl", e.target.value)}
+              className={inputClass}
+              placeholder="Or paste an image URL (https://...)"
+              disabled={saving || uploadingPhoto}
+            />
+
+            {values.photoUrl && (
               <button
                 type="button"
-                onClick={() => removePhoto(index)}
-                aria-label={`Remove photo ${index + 1}`}
-                disabled={saving}
-                className="cursor-pointer rounded-lg border border-border p-2.5 text-muted transition-colors hover:border-red-200 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-60"
+                onClick={() => handleChange("photoUrl", "")}
+                className="cursor-pointer text-xs font-semibold text-muted transition-colors hover:text-red-600"
+                disabled={saving || uploadingPhoto}
               >
-                <svg
-                  width="14"
-                  height="14"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  aria-hidden="true"
-                >
-                  <path d="M18 6 6 18M6 6l12 12" />
-                </svg>
+                Remove photo
               </button>
-            </div>
-          ))}
+            )}
+          </div>
         </div>
-
-        <button
-          type="button"
-          onClick={addPhoto}
-          disabled={saving}
-          className="mt-3 inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-dashed border-primary/40 bg-rose-soft px-4 py-2 text-sm font-semibold text-primary transition-colors hover:bg-rose-tint disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          <svg
-            width="14"
-            height="14"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.5"
-            strokeLinecap="round"
-            aria-hidden="true"
-          >
-            <path d="M12 5v14M5 12h14" />
-          </svg>
-          Add Photo
-        </button>
       </div>
 
       {error && (
@@ -440,18 +503,31 @@ export default function EventForm({ event, onSuccess }: Props) {
         </p>
       )}
 
-      <div className="flex flex-wrap gap-3">
+      <div className="flex flex-wrap items-center gap-3 border-t border-border pt-6">
         <button
           type="submit"
-          disabled={saving}
+          disabled={saving || deleting || uploadingPhoto}
           className="rounded-lg bg-primary px-6 py-2.5 text-sm font-semibold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
         >
           {saving
             ? "Saving..."
+            : uploadingPhoto
+            ? "Uploading..."
             : isEditing
-              ? "Save Changes"
-              : "Create Event"}
+            ? "Save Changes"
+            : "Create Event"}
         </button>
+
+        {isEditing && (
+          <button
+            type="button"
+            onClick={handleDelete}
+            disabled={saving || deleting || uploadingPhoto}
+            className="rounded-lg border border-red-200 px-6 py-2.5 text-sm font-semibold text-red-700 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {deleting ? "Deleting..." : "Delete"}
+          </button>
+        )}
       </div>
     </form>
   );

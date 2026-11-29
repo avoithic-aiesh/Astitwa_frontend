@@ -179,7 +179,7 @@ export default function Navbar() {
   );
 
   // Hide on dashboard pages so dashboard has full sidebar layout
-  if (pathname.startsWith("/dashboard")) {
+  if (pathname.startsWith("/admin")) {
     return null;
   }
 

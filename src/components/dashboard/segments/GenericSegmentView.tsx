@@ -5,6 +5,7 @@ import {
   PlusIcon,
   SparklesIcon,
 } from "@/components/dashboard/icons/AdminIcons";
+import { ComingSoonCard } from "./ComingSoonCard";
 
 interface GenericSegmentViewProps {
   segmentKey: string;
@@ -90,70 +91,89 @@ export function GenericSegmentView({ segmentKey, title, path }: GenericSegmentVi
 
   const content = getSegmentContent();
 
+  const comingSoonSegments = new Set([
+    "content-calendar",
+    "content-ideas",
+    "content-organization",
+    "notifications",
+    "settings",
+    "user-management",
+  ]);
+
+  const hiddenCtaSegments = new Set([
+    "content-calendar",
+    "content-organization",
+    "notifications",
+    "user-management",
+  ]);
+
   return (
     <div className="space-y-6">
       {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between rounded-2xl border border-[#E8E1D7] bg-white p-6 shadow-xs">
         <div>
-          <div className="flex items-center gap-2.5">
-            <h1 className="font-serif text-2xl font-bold text-[#702832]">
-              {title}
-            </h1>
-            <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-bold text-emerald-700">
-              Active Segment
-            </span>
-          </div>
+          <h1 className="font-serif text-2xl font-bold text-[#702832]">
+            {title}
+          </h1>
           <p className="mt-1 text-xs sm:text-sm text-[#78716C]">
             {content.description}
           </p>
         </div>
 
-        <button
-          type="button"
-          className="inline-flex items-center gap-1.5 rounded-xl bg-[#702832] px-4 py-2 text-xs sm:text-sm font-semibold text-white shadow-xs hover:bg-[#5C1E26] self-start sm:self-auto"
-        >
-          <PlusIcon size={16} />
-          <span>{content.cta}</span>
-        </button>
+        {!hiddenCtaSegments.has(segmentKey) && (
+          <button
+            type="button"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-[#702832] px-4 py-2 text-xs sm:text-sm font-semibold text-white shadow-xs hover:bg-[#5C1E26] self-start sm:self-auto"
+          >
+            <PlusIcon size={16} />
+            <span>{content.cta}</span>
+          </button>
+        )}
       </div>
 
-      {/* Stats Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        {content.stats.map((s, idx) => (
-          <div
-            key={idx}
-            className="rounded-2xl border border-[#E8E1D7] bg-white p-5 shadow-xs"
-          >
-            <span className="text-xs font-bold uppercase tracking-wider text-[#78716C]">
-              {s.label}
-            </span>
-            <p className="font-serif text-xl font-bold text-[#292524] mt-2">
-              {s.val}
-            </p>
+      {comingSoonSegments.has(segmentKey) ? (
+        <ComingSoonCard />
+      ) : (
+        <>
+          {/* Stats Cards */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            {content.stats.map((s, idx) => (
+              <div
+                key={idx}
+                className="rounded-2xl border border-[#E8E1D7] bg-white p-5 shadow-xs"
+              >
+                <span className="text-xs font-bold uppercase tracking-wider text-[#78716C]">
+                  {s.label}
+                </span>
+                <p className="font-serif text-xl font-bold text-[#292524] mt-2">
+                  {s.val}
+                </p>
+              </div>
+            ))}
           </div>
-        ))}
-      </div>
 
-      {/* Information Panel */}
-      <div className="rounded-2xl border border-[#E8E1D7] bg-white p-8 shadow-xs text-center">
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#F5D7B9] text-[#702832] mb-3">
-          <SparklesIcon size={24} />
-        </div>
-        <h3 className="font-serif text-lg font-bold text-[#702832]">
-          {title} Segment Ready
-        </h3>
-        <p className="mt-1 text-xs text-[#78716C] max-w-md mx-auto">
-          Route: <code className="rounded bg-[#F8F5EE] px-2 py-0.5 text-[#292524]">{path}</code>
-        </p>
-        <div className="mt-5 flex justify-center gap-3">
-          <Link
-            href="/dashboard"
-            className="rounded-xl bg-[#702832] px-4 py-2 text-xs font-semibold text-white hover:bg-[#5C1E26]"
-          >
-            Back to Dashboard
-          </Link>
-        </div>
-      </div>
+          {/* Information Panel */}
+          <div className="rounded-2xl border border-[#E8E1D7] bg-white p-8 shadow-xs text-center">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#F5D7B9] text-[#702832] mb-3">
+              <SparklesIcon size={24} />
+            </div>
+            <h3 className="font-serif text-lg font-bold text-[#702832]">
+              {title} Segment Ready
+            </h3>
+            <p className="mt-1 text-xs text-[#78716C] max-w-md mx-auto">
+              Route: <code className="rounded bg-[#F8F5EE] px-2 py-0.5 text-[#292524]">{path}</code>
+            </p>
+            <div className="mt-5 flex justify-center gap-3">
+              <Link
+                href="/admin"
+                className="rounded-xl bg-[#702832] px-4 py-2 text-xs font-semibold text-white hover:bg-[#5C1E26]"
+              >
+                Back to Dashboard
+              </Link>
+            </div>
+          </div>
+        </>
+      )}
     </div>
   );
 }

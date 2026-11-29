@@ -99,3 +99,18 @@ body {
     animation: none;
   }
 }
+
+/* Hide the browser's native calendar icon; the styled button opens the picker. */
+.datetime-local-input::-webkit-calendar-picker-indicator {
+  opacity: 0;
+}
+
+/* Scroll when content overflows, without showing a visible scrollbar. */
+.scrollbar-hide {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}

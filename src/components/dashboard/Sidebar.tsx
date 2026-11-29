@@ -52,18 +52,18 @@ export function Sidebar({
   };
 
   const sidebarContent = (
-    <div className="flex h-full flex-col justify-between overflow-y-auto overflow-x-hidden [scrollbar-width:thin] [scrollbar-color:#8C323C_transparent]">
+    <div className="flex h-full flex-col justify-between overflow-hidden">
       {/* Top Branding Section */}
       <div className="shrink-0">
         <SidebarLogo onNavigate={handleNavigate} />
         {/* Subtle decorative divider line */}
-        <div className="mx-6 mb-3 border-b border-[#DFBA73]/20" />
+        <div className="mx-6 mb-2 border-b border-[#DFBA73]/20" />
       </div>
 
       {/* Main Navigation List */}
       <nav
         aria-label="Sidebar navigation"
-        className="flex-1 space-y-0.5 py-1"
+        className="scrollbar-hide min-h-0 flex-1 space-y-0.5 overflow-y-auto py-0.5"
       >
         {SIDEBAR_NAV_ITEMS.map((item) => (
           <SidebarItem
@@ -74,8 +74,8 @@ export function Sidebar({
         ))}
       </nav>
 
-      {/* Bottom Traditional Nepali Pagoda Artwork */}
-      <div className="shrink-0 mt-4">
+      {/* Bottom Golden Frieze Border */}
+      <div className="shrink-0 pb-2 pt-3">
         <SidebarArtwork />
       </div>
     </div>

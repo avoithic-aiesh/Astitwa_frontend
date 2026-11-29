@@ -16,8 +16,8 @@ export function SidebarItem({ item, onNavigate }: SidebarItemProps) {
 
   // Check if this item is currently active
   const isDirectActive =
-    item.href === "/dashboard"
-      ? pathname === "/dashboard"
+    item.href === "/admin"
+      ? pathname === "/admin"
       : pathname === item.href || pathname.startsWith(item.href + "/");
 
   // Check if any child item is currently active
@@ -64,7 +64,7 @@ export function SidebarItem({ item, onNavigate }: SidebarItemProps) {
           onKeyDown={handleKeyDown}
           aria-expanded={isOpen}
           aria-controls={`submenu-${item.id}`}
-          className={`group relative flex w-full items-center justify-between rounded-xl px-3.5 py-2.5 text-sm font-medium transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/60 ${
+          className={`group relative flex w-full items-center justify-between rounded-xl px-3.5 py-2 text-sm font-medium transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/60 ${
             isActive && !isOpen
               ? "bg-[#F5D7B9] text-[#681F27] font-semibold shadow-sm"
               : "text-[#FAF6F0] hover:bg-white/10 hover:text-white"
@@ -104,7 +104,7 @@ export function SidebarItem({ item, onNavigate }: SidebarItemProps) {
           href={item.href}
           onClick={onNavigate}
           aria-current={isDirectActive ? "page" : undefined}
-          className={`group relative flex w-full items-center justify-between rounded-xl px-3.5 py-2.5 text-sm font-medium transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/60 ${
+          className={`group relative flex w-full items-center justify-between rounded-xl px-3.5 py-2 text-sm font-medium transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/60 ${
             isDirectActive
               ? "bg-[#F5D7B9] text-[#681F27] font-semibold shadow-sm"
               : "text-[#FAF6F0] hover:bg-white/10 hover:text-white"
