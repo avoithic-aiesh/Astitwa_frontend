@@ -1,5 +1,4 @@
-
-import type { Event, Registration } from "./types";
+import type { Event, ScheduleConflict, Registration } from "./types";
 import { apiRequest } from "./api";
 
 // Get all events
@@ -13,8 +12,23 @@ export async function getEvent(id: string): Promise<Event> {
   const body = await apiRequest<{ event: Event }>(
     `/events/${encodeURIComponent(id)}`
   );
-
   return body.event;
+}
+
+// Check schedule conflicts for a venue and time range
+export async function checkScheduleConflict(
+  venue: string,
+  startsAt: string,
+  endsAt: string,
+  excludeId?: string
+): Promise<{ conflicts: ScheduleConflict[] }> {
+  const res = await apiRequest<{ conflicts: ScheduleConflict[] }>(
+    `/api/events/schedule/check?venue=${encodeURIComponent(
+      venue
+    )}&startsAt=${encodeURIComponent(startsAt)}&endsAt=${encodeURIComponent(
+      endsAt )}${excludeId ? `&excludeId=${excludeId}` : ""}`
+  );
+  return res;
 }
 
 // Register for an event
@@ -42,6 +56,5 @@ export async function getMyRegistrations(): Promise<Registration[]> {
   const body = await apiRequest<{ registrations: Registration[] }>(
     "/registrations/me"
   );
-
   return body.registrations ?? [];
 }

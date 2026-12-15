@@ -1,4 +1,3 @@
-
 export function formatDate(date: string): string {
   return new Intl.DateTimeFormat("en", {
     year: "numeric",
@@ -37,4 +36,11 @@ export function formatLongDate(date: string): string {
     month: "long",
     day: "numeric",
   }).format(new Date(date));
+}
+
+export function formatCurrencyNPR(amount: number, currency: string = "NPR"): string {
+  return new Intl.NumberFormat("en-NP", {
+    style: "currency",
+    currency: currency,
+  }).format(amount);
 }

@@ -4,7 +4,6 @@
 import { Suspense, useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 
-import AdminGuard from "@/components/auth/AdminGuard";
 import PageContainer from "@/components/common/PageContainer";
 import LoadingState from "@/components/common/LoadingState";
 import ErrorState from "@/components/common/ErrorState";
@@ -60,7 +59,6 @@ function RegistrationsContent() {
   }
 
   return (
-    <AdminGuard>
       <PageContainer>
         <div className="mb-8">
           <button
@@ -170,7 +168,7 @@ function RegistrationsContent() {
           </>
         ) : null}
       </PageContainer>
-    </AdminGuard>
+    
   );
 }
 

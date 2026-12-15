@@ -3,6 +3,7 @@
 import { useState, Suspense } from "react";
 import { Sidebar } from "@/components/dashboard/Sidebar";
 import { MenuIcon, NepaliTempleLogo } from "@/components/dashboard/icons/SidebarIcons";
+import AdminGuard from "@/components/auth/AdminGuard";
 
 export default function DashboardLayout({
   children,
@@ -12,6 +13,7 @@ export default function DashboardLayout({
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
 
   return (
+    <AdminGuard>
     <div className="flex min-h-screen w-full bg-[#F8F5EE] text-[#292524]">
       {/* Sidebar Component (Desktop persistent + Mobile slide-in drawer) */}
       <Suspense
@@ -58,5 +60,6 @@ export default function DashboardLayout({
         </main>
       </div>
     </div>
+  </AdminGuard>
   );
 }
