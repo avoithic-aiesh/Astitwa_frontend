@@ -1,6 +1,9 @@
 "use client";
 
 import { useRef, useState, type KeyboardEvent } from "react";
+import AgendaPanel from "@/components/admin/planning/AgendaPanel";
+import BudgetPanel from "@/components/admin/planning/BudgetPanel";
+import TaskBoard from "@/components/admin/planning/TaskBoard";
 import { formatMoney } from "@/lib/format";
 import type { PlanningSummary } from "@/lib/types";
 
@@ -23,8 +26,12 @@ type Props = {
 };
 
 export default function PlanningTabs({
+  eventId,
+  eventStartsAt,
+  eventEndsAt,
   readOnly,
   summary,
+  onChanged,
 }: Props) {
   const [activeTab, setActiveTab] = useState<TabId>("overview");
   const [mountedTabs, setMountedTabs] = useState<Set<TabId>>(
@@ -166,7 +173,13 @@ export default function PlanningTabs({
             hidden={activeTab !== "agenda"}
             className="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
-            <p className="text-sm text-muted">Agenda editor coming next.</p>
+            <AgendaPanel
+              eventId={eventId}
+              eventStartsAt={eventStartsAt}
+              eventEndsAt={eventEndsAt}
+              readOnly={readOnly}
+              onChanged={onChanged}
+            />
           </div>
         )}
 
@@ -179,9 +192,11 @@ export default function PlanningTabs({
             hidden={activeTab !== "budget"}
             className="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
-            <p className="text-sm text-muted">
-              Budget &amp; expenses editor coming next.
-            </p>
+            <BudgetPanel
+              eventId={eventId}
+              readOnly={readOnly}
+              onChanged={onChanged}
+            />
           </div>
         )}
 
@@ -194,7 +209,11 @@ export default function PlanningTabs({
             hidden={activeTab !== "tasks"}
             className="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
-            <p className="text-sm text-muted">Tasks board coming next.</p>
+            <TaskBoard
+              eventId={eventId}
+              readOnly={readOnly}
+              onChanged={onChanged}
+            />
           </div>
         )}
       </div>
