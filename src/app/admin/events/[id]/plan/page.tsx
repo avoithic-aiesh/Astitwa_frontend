@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import LoadingState from "@/components/common/LoadingState";
 import PlanClient from "./PlanClient";
 
 type PageProps = {
@@ -7,7 +8,7 @@ type PageProps = {
 
 export default function Page({ params }: PageProps) {
   return (
-    <Suspense fallback={<p>Loading event...</p>}>
+    <Suspense fallback={<LoadingState message="Loading event..." />}>
       <PlanRoute params={params} />
     </Suspense>
   );

@@ -22,13 +22,17 @@ export async function checkScheduleConflict(
   endsAt: string,
   excludeId?: string
 ): Promise<{ conflicts: ScheduleConflict[] }> {
-  const res = await apiRequest<{ conflicts: ScheduleConflict[] }>(
-    `/api/events/schedule/check?venue=${encodeURIComponent(
-      venue
-    )}&startsAt=${encodeURIComponent(startsAt)}&endsAt=${encodeURIComponent(
-      endsAt )}${excludeId ? `&excludeId=${excludeId}` : ""}`
+  const params = new URLSearchParams({
+    venue,
+    startsAt,
+    endsAt,
+  });
+  if (excludeId) params.set("excludeId", excludeId);
+
+  const res = await apiRequest<{ conflicts?: ScheduleConflict[] }>(
+    `/events/schedule/check?${params.toString()}`
   );
-  return res;
+  return { conflicts: res.conflicts ?? [] };
 }
 
 // Register for an event
