@@ -1,4 +1,3 @@
-
 const API = process.env.NEXT_PUBLIC_API_URL;
 const TOKEN_KEY = "auth_token";
 
@@ -6,6 +5,15 @@ function getToken(): string | null {
   if (typeof window === "undefined") return null;
 
   return sessionStorage.getItem(TOKEN_KEY);
+}
+
+export interface ApiError extends Error {
+  conflicts?: readonly {
+    id: string;
+    title: string;
+    startsAt: string;
+    endsAt: string;
+  }[];
 }
 
 export async function apiRequest<T = Record<string, unknown>>(
@@ -74,7 +82,18 @@ export async function apiRequest<T = Record<string, unknown>>(
         ? body.message
         : "Something went wrong.";
 
-    throw new Error(message);
+    // Extract conflicts array if present (for 409 schedule conflicts)
+    const conflicts = body.conflicts as readonly {
+      id: string;
+      title: string;
+      startsAt: string;
+      endsAt: string;
+    }[] | undefined;
+
+    const error = new Error(message) as ApiError;
+    error.conflicts = conflicts;
+
+    throw error;
   }
 
   return body as T;

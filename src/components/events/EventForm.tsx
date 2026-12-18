@@ -3,13 +3,14 @@
 import Image from "next/image";
 import { useState, type ChangeEvent, type FormEvent } from "react";
 import { CalendarDaysIcon } from "@/components/dashboard/icons/AdminIcons";
-import type { Event, EventStatus } from "@/lib/types";
+import type { Event, EventStatus, ScheduleConflict } from "@/lib/types";
 import {
   createEvent,
   deleteEvent,
   updateEvent,
   type CreateEventData,
 } from "@/lib/admin";
+import { checkScheduleConflict } from "@/lib/events";
 
 type Props = {
   event?: Event;
@@ -82,6 +83,8 @@ export default function EventForm({ event, onSuccess, onDeleted }: Props) {
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [hasConflict, setHasConflict] = useState(false);
+  const [conflicts, setConflicts] = useState<ScheduleConflict[]>([]);
 
   const isEditing = Boolean(event);
   const statusOptions: EventStatus[] = event
@@ -190,6 +193,29 @@ export default function EventForm({ event, onSuccess, onDeleted }: Props) {
     return null;
   }
 
+  async function checkForConflict() {
+    if (!values.venue || !values.startsAt || !values.endsAt) {
+      setHasConflict(false);
+      setConflicts([]);
+      return;
+    }
+
+    try {
+      const res = await checkScheduleConflict(
+        values.venue,
+        values.startsAt,
+        values.endsAt,
+        event?.id
+      );
+      const conflicts = res.conflicts || [];
+      setConflicts(conflicts);
+      setHasConflict(conflicts.length > 0);
+    } catch (err) {
+      setHasConflict(false);
+      setConflicts([]);
+    }
+  }
+
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError("");
@@ -198,6 +224,15 @@ export default function EventForm({ event, onSuccess, onDeleted }: Props) {
 
     if (validationError) {
       setError(validationError);
+      return;
+    }
+
+    // Check for schedule conflicts before submission
+    await checkForConflict();
+    if (hasConflict) {
+      setError(
+        `Schedule conflict detected ${conflicts.length > 1 ? "with " + conflicts.length + " other events" : ""}.`
+      );
       return;
     }
 
@@ -311,7 +346,10 @@ export default function EventForm({ event, onSuccess, onDeleted }: Props) {
           id="venue"
           type="text"
           value={values.venue}
-          onChange={(e) => handleChange("venue", e.target.value)}
+          onChange={(e) => {
+            handleChange("venue", e.target.value);
+            checkForConflict();
+          }}
           className={inputClass}
           placeholder="Enter event venue"
           maxLength={200}
@@ -330,7 +368,10 @@ export default function EventForm({ event, onSuccess, onDeleted }: Props) {
               id="startsAt"
               type="datetime-local"
               value={values.startsAt}
-              onChange={(e) => handleChange("startsAt", e.target.value)}
+              onChange={(e) => {
+                handleChange("startsAt", e.target.value);
+                checkForConflict();
+              }}
               onClick={(e) => openPicker(e.currentTarget)}
               className={`${inputClass} datetime-local-input pr-10`}
               required
@@ -357,7 +398,10 @@ export default function EventForm({ event, onSuccess, onDeleted }: Props) {
               id="endsAt"
               type="datetime-local"
               value={values.endsAt}
-              onChange={(e) => handleChange("endsAt", e.target.value)}
+              onChange={(e) => {
+                handleChange("endsAt", e.target.value);
+                checkForConflict();
+              }}
               onClick={(e) => openPicker(e.currentTarget)}
               className={`${inputClass} datetime-local-input pr-10`}
               required
@@ -500,6 +544,20 @@ export default function EventForm({ event, onSuccess, onDeleted }: Props) {
           className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700"
         >
           {error}
+        </p>
+      )}
+
+      {hasConflict && (
+        <p
+          role="alert"
+          className="rounded-lg border border-orange-200 bg-orange-50 p-3 text-sm text-orange-700 mb-3"
+        >
+          <strong>Schedule conflict:</strong> This event overlaps with{" "}
+          {conflicts.length > 1 ? (
+            <span>{conflicts.length} other events</span>
+          ) : (
+            <span>{conflicts[0].title}</span>
+          )} from {conflicts[0].startsAt} to {conflicts[0].endsAt}.
         </p>
       )}
 

@@ -277,6 +277,13 @@ export function EventManagementSegment({
                       )}
 
                       <Link
+                        href={`/admin/events/${event.id}/plan`}
+                        className="inline-flex items-center gap-1 text-xs font-semibold text-[#702832] hover:text-[#B69252]"
+                      >
+                        Plan <CalendarDaysIcon size={14} />
+                      </Link>
+
+                      <Link
                         href={`/admin/events/${event.id}/edit`}
                         className="inline-flex items-center gap-1 text-xs font-semibold text-[#702832] hover:text-[#B69252]"
                       >

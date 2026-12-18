@@ -1,4 +1,3 @@
-
 export function formatDate(date: string): string {
   return new Intl.DateTimeFormat("en", {
     year: "numeric",
@@ -37,4 +36,38 @@ export function formatLongDate(date: string): string {
     month: "long",
     day: "numeric",
   }).format(new Date(date));
+}
+
+export function formatCurrencyNPR(amount: number, currency: string = "NPR"): string {
+  return new Intl.NumberFormat("en-NP", {
+    style: "currency",
+    currency: currency,
+  }).format(amount);
+}
+
+export function formatMoney(amount: number, currency: string): string {
+  const code = (currency || "NPR").trim().toUpperCase();
+  try {
+    return new Intl.NumberFormat("en", {
+      style: "currency",
+      currency: code,
+    }).format(amount);
+  } catch {
+    const formatted = new Intl.NumberFormat("en", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }).format(amount);
+    return `${code} ${formatted}`;
+  }
+}
+
+export function toDateTimeLocal(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+  const pad = (value: number) => String(value).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+export function fromDateTimeLocal(value: string): string {
+  return new Date(value).toISOString();
 }

@@ -4,7 +4,6 @@
 import { Suspense, useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 
-import AdminGuard from "@/components/auth/AdminGuard";
 import EventForm from "@/components/events/EventForm";
 import PageContainer from "@/components/common/PageContainer";
 import LoadingState from "@/components/common/LoadingState";
@@ -54,7 +53,6 @@ function EditEventContent() {
   }
 
   return (
-    <AdminGuard>
       <PageContainer>
         <div className="mx-auto mb-8 max-w-3xl">
           <button
@@ -89,7 +87,6 @@ function EditEventContent() {
           </div>
         ) : null}
       </PageContainer>
-    </AdminGuard>
   );
 }
 
