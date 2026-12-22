@@ -329,7 +329,25 @@ export default function EventDetailsClient({ id }: Props) {
             </li>
             <li className="flex items-start gap-3">
               <MapPin aria-label="Location" className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
-              <span>{event.venue}</span>
+              <span className="flex flex-col">
+                <span>{event.venue}</span>
+                {(event.address || event.city) && (
+                  <span className="text-sm text-muted">
+                    {[event.address, event.city].filter(Boolean).join(", ")}
+                  </span>
+                )}
+                <a
+                  href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+                    [event.venue, event.address, event.city].filter(Boolean).join(", ")
+                  )}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-11 items-center self-start text-sm font-medium text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                >
+                  Open in Maps
+                  <span className="sr-only"> (opens in a new tab)</span>
+                </a>
+              </span>
             </li>
             {event.tags && event.tags.length > 0 && (
               <li className="flex items-start gap-3">

@@ -8,6 +8,8 @@ function getToken(): string | null {
 }
 
 export interface ApiError extends Error {
+  /** HTTP status of the failed response (absent when the server was unreachable). */
+  status?: number;
   conflicts?: readonly {
     id: string;
     title: string;
@@ -91,6 +93,7 @@ export async function apiRequest<T = Record<string, unknown>>(
     }[] | undefined;
 
     const error = new Error(message) as ApiError;
+    error.status = response.status;
     error.conflicts = conflicts;
 
     throw error;

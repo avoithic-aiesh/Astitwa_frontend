@@ -6,6 +6,10 @@ import { PostSchedulingSegment } from "@/components/dashboard/segments/PostSched
 import { AnalyticsSegment } from "@/components/dashboard/segments/AnalyticsSegment";
 import { GenericSegmentView } from "@/components/dashboard/segments/GenericSegmentView";
 
+// The admin layout's AdminGuard renders nothing on the server (the session lives in
+// sessionStorage), so Next.js cannot validate instant navigation here. Opt out.
+export const instant = false;
+
 interface SlugPageProps {
   params: Promise<{
     slug: string[];

@@ -18,6 +18,8 @@ export type Event = {
   title: string;
   description: string;
   venue: string;
+  address: string | null;
+  city: string | null;
   startsAt: string;
   endsAt: string;
   capacity: number;
@@ -30,6 +32,53 @@ export type Event = {
   image?: string;
   images?: string[];
   imageUrl?: string | null;
+};
+
+// Mirrors EVENT_CATEGORIES in the backend's models/Event.js. Keep both in sync.
+export const EVENT_CATEGORIES = [
+  "Workshop",
+  "Seminar",
+  "Cultural",
+  "Concert",
+  "Sports",
+  "Competition",
+  "Meetup",
+  "Volunteering",
+  "Other",
+] as const;
+
+// --- Contract: AI event draft (POST /ai/event-draft) ---
+
+export type EventDraftContext = Partial<{
+  title: string;
+  venue: string;
+  address: string;
+  city: string;
+  startsAt: string;
+  endsAt: string;
+  capacity: number;
+  category: string;
+}>;
+
+/** Drafts are always written in English. */
+export type EventDraftInput = {
+  notes: string;
+  context?: EventDraftContext;
+};
+
+export type EventDraft = {
+  title: string;
+  description: string;
+  category: string | null;
+  tags: string[];
+  /** Filled only when the notes or form state them; otherwise null. */
+  venue: string | null;
+  address: string | null;
+  city: string | null;
+  /** Nepal local time, "YYYY-MM-DDTHH:mm" (the datetime-local format). */
+  startsAt: string | null;
+  endsAt: string | null;
+  missingInfo: string[];
 };
 
 export type RegistrationRecord = {

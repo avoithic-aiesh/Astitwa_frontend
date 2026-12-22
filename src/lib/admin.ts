@@ -6,6 +6,9 @@ export type CreateEventData = {
   title: string;
   description?: string;
   venue: string;
+  /** Optional. An empty string clears the value on the backend. */
+  address?: string | null;
+  city?: string | null;
   startsAt: string;
   endsAt: string;
   capacity: number;
@@ -13,6 +16,8 @@ export type CreateEventData = {
   status?: EventStatus;
   /** Event poster / cover image URL. */
   imageUrl?: string;
+  category?: string | null;
+  tags?: string[];
 };
 
 export type UpdateEventData = Partial<CreateEventData> & {
