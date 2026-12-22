@@ -9,6 +9,7 @@ import {
   ChevronRightIcon,
 } from "@/components/dashboard/icons/AdminIcons";
 import StatusBadge from "@/components/events/StatusBadge";
+import { ParticipantManagementSegment } from "@/components/dashboard/segments/ParticipantManagementSegment";
 import { getAdminEvents, publishEvent } from "@/lib/admin";
 import type { Event as AdminEvent } from "@/lib/types";
 
@@ -105,6 +106,10 @@ export function EventManagementSegment({
 
   const activeTab = subpath.includes("registrations") ? "registrations" : "all";
 
+  if (activeTab === "registrations") {
+    return <ParticipantManagementSegment />;
+  }
+
   return (
     <div className="space-y-6">
       {/* Toast Alert */}
@@ -126,61 +131,6 @@ export function EventManagementSegment({
           </p>
         </div>
       </div>
-
-      {/* Registrations Roster */}
-      {activeTab === "registrations" && (
-        <div className="rounded-2xl border border-[#E8E1D7] bg-white p-6 shadow-xs">
-          <div className="mb-4 flex items-center justify-between">
-            <h2 className="font-serif text-lg font-bold text-[#702832]">
-              Participant Registrations Roster
-            </h2>
-            <button
-              type="button"
-              onClick={() => showToast("Exporting Attendee CSV...")}
-              className="rounded-lg border border-[#E8E1D7] bg-[#F8F5EE] px-3 py-1.5 text-xs font-semibold text-[#702832] hover:bg-[#F5D7B9]"
-            >
-              Export CSV
-            </button>
-          </div>
-
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs text-[#292524]">
-              <thead className="bg-[#F8F5EE] text-[10px] font-bold uppercase tracking-wider text-[#78716C]">
-                <tr>
-                  <th className="p-3">Attendee</th>
-                  <th className="p-3">Registered Event</th>
-                  <th className="p-3">Ticket Type</th>
-                  <th className="p-3">Registration Date</th>
-                  <th className="p-3">Status</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#E8E1D7]">
-                {[
-                  { name: "Bikash Shrestha", event: "Indra Jatra Gala", type: "Standard Entry", date: "Nov 27, 2026", status: "Confirmed" },
-                  { name: "Suman Joshi", event: "Heritage Architecture Walk", type: "VIP Guided", date: "Nov 26, 2026", status: "Confirmed" },
-                  { name: "Pratima Shakya", event: "Dhime Drumming Workshop", type: "Early Bird", date: "Nov 25, 2026", status: "Confirmed" },
-                  { name: "Ramesh Maharjan", event: "Indra Jatra Gala", type: "Standard Entry", date: "Nov 24, 2026", status: "Waitlist" },
-                  { name: "Anjali Thapa", event: "Kumari Jatra Orientation", type: "Volunteer RSVP", date: "Nov 23, 2026", status: "Confirmed" },
-                ].map((row, idx) => (
-                  <tr key={idx} className="hover:bg-[#F8F5EE]/40">
-                    <td className="p-3 font-bold text-[#702832]">{row.name}</td>
-                    <td className="p-3">{row.event}</td>
-                    <td className="p-3 text-[#78716C]">{row.type}</td>
-                    <td className="p-3">{row.date}</td>
-                    <td className="p-3">
-                      <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                        row.status === "Confirmed" ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-800"
-                      }`}>
-                        {row.status}
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
 
       {/* All Events From Backend */}
       {activeTab === "all" && (
@@ -262,26 +212,50 @@ export function EventManagementSegment({
                       </p>
                     </div>
 
-                    <div className="mt-4 flex flex-wrap justify-end gap-3">
-                      {event.status === "DRAFT" && (
-                        <button
-                          type="button"
-                          onClick={() => handlePublish(event.id)}
-                          disabled={publishingId === event.id}
-                          className="rounded-lg bg-[#702832] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-[#5C1E26] disabled:cursor-not-allowed disabled:opacity-60"
-                        >
-                          {publishingId === event.id
-                            ? "Publishing..."
-                            : "Publish"}
-                        </button>
-                      )}
+                    <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[#E8E1D7]/70 pt-3">
+                      <span className="text-xs font-medium text-[#78716C]">
+                        {typeof event.registeredCount === "number"
+                          ? `${event.registeredCount} / ${event.capacity} registered`
+                          : `Capacity: ${event.capacity}`}
+                      </span>
 
-                      <Link
-                        href={`/admin/events/${event.id}/edit`}
-                        className="inline-flex items-center gap-1 text-xs font-semibold text-[#702832] hover:text-[#B69252]"
-                      >
-                        Edit Event <ChevronRightIcon size={14} />
-                      </Link>
+                      <div className="flex flex-wrap items-center gap-3">
+                        {event.status === "DRAFT" && (
+                          <button
+                            type="button"
+                            onClick={() => handlePublish(event.id)}
+                            disabled={publishingId === event.id}
+                            className="rounded-lg bg-[#702832] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-[#5C1E26] disabled:cursor-not-allowed disabled:opacity-60"
+                          >
+                            {publishingId === event.id
+                              ? "Publishing..."
+                              : "Publish"}
+                          </button>
+                        )}
+
+                        <Link
+                          href={`/admin/post-scheduling?eventId=${encodeURIComponent(
+                            event.id
+                          )}`}
+                          className="inline-flex items-center gap-1 rounded-lg border border-[#E8E1D7] bg-white px-2.5 py-1 text-xs font-semibold text-[#8c6a22] transition hover:border-[#B69252]"
+                        >
+                          Promote
+                        </Link>
+
+                        <Link
+                          href={`/admin/events/${event.id}/registrations`}
+                          className="inline-flex items-center gap-1 rounded-lg border border-[#E8E1D7] bg-[#F8F5EE] px-2.5 py-1 text-xs font-semibold text-[#702832] transition hover:border-[#B69252]"
+                        >
+                          Guests & Check-In
+                        </Link>
+
+                        <Link
+                          href={`/admin/events/${event.id}/edit`}
+                          className="inline-flex items-center gap-1 text-xs font-semibold text-[#702832] hover:text-[#B69252]"
+                        >
+                          Edit Event <ChevronRightIcon size={14} />
+                        </Link>
+                      </div>
                     </div>
                   </div>
                 );

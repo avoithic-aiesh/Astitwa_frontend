@@ -10,6 +10,7 @@ import {
   cancelRegistration,
 } from "@/lib/events";
 import { formatDateTime } from "@/lib/format";
+import { getPassCode } from "@/lib/participantStore";
 
 import type { Registration } from "@/lib/types";
 
@@ -158,6 +159,7 @@ export default function MyEventsPage() {
   function renderRegistration(registration: Registration, isUpcoming: boolean) {
     const event = registration.event;
     const isCancelling = cancellingId === event.id;
+    const passCode = getPassCode(registration.id);
 
     return (
       <article
@@ -170,6 +172,24 @@ export default function MyEventsPage() {
           </h3>
 
           <StatusBadge status={event.status} />
+        </div>
+
+        <div className="mb-3 flex flex-wrap items-center gap-2">
+          <span className="rounded-md border border-border bg-background px-2 py-0.5 font-mono text-xs font-bold text-primary">
+            Pass: {passCode}
+          </span>
+          {registration.attended ? (
+            <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
+              Checked In
+              {registration.attendedAt
+                ? ` · ${formatDateTime(registration.attendedAt)}`
+                : ""}
+            </span>
+          ) : (
+            <span className="rounded-full bg-rose-soft px-2.5 py-0.5 text-xs font-semibold text-primary">
+              RSVP Confirmed
+            </span>
+          )}
         </div>
 
         <div className="flex flex-1 flex-col gap-3 text-sm text-muted">

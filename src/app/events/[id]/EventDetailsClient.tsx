@@ -25,6 +25,11 @@ import {
 
 import { formatLongDate, formatTimeRange } from "@/lib/format";
 import type { Event } from "@/lib/types";
+import {
+  getEventFormConfig,
+  saveParticipantSubmission,
+} from "@/lib/participantStore";
+import type { EventRegistrationFormConfig } from "@/types/participant-management";
 
 import StatusBadge from "@/components/events/StatusBadge";
 import { getEventCover } from "@/components/events/EventCard";
@@ -61,6 +66,14 @@ export default function EventDetailsClient({ id }: Props) {
   const [phone, setPhone] = useState("");
   const [notes, setNotes] = useState("");
   const [phoneError, setPhoneError] = useState("");
+  const [dietary, setDietary] = useState("");
+  const [plusOneName, setPlusOneName] = useState("");
+  const [formConfig, setFormConfig] =
+    useState<EventRegistrationFormConfig | null>(null);
+  const [customAnswers, setCustomAnswers] = useState<
+    Record<string, string | boolean>
+  >({});
+  const [customErrors, setCustomErrors] = useState<Record<string, string>>({});
 
   const [actionLoading, setActionLoading] = useState(false);
   const [actionError, setActionError] = useState("");
@@ -75,8 +88,12 @@ export default function EventDetailsClient({ id }: Props) {
     setRegistrationCheckFailed(false);
 
     try {
-      const eventData = await getEvent(id);
+      const [eventData, loadedFormConfig] = await Promise.all([
+        getEvent(id),
+        getEventFormConfig(id).catch(() => null),
+      ]);
       setEvent(eventData);
+      setFormConfig(loadedFormConfig);
 
       if (user) {
         try {
@@ -191,9 +208,39 @@ export default function EventDetailsClient({ id }: Props) {
     const phoneValue = phone.trim();
     const phoneInvalid = phoneValue !== "" && !/^\+?[0-9\s-]{7,15}$/.test(phoneValue);
     setPhoneError(phoneInvalid ? "Enter a valid phone number." : "");
-    setFormError(confirmed ? "" : "Please confirm your details to continue.");
 
-    if (nameInvalid || emailInvalid || phoneInvalid || !confirmed) return;
+    const nextCustomErrors: Record<string, string> = {};
+    if (formConfig?.enabled) {
+      for (const field of formConfig.fields) {
+        if (!field.required) continue;
+        const val = customAnswers[field.id];
+        const empty =
+          field.type === "checkbox"
+            ? val !== true
+            : typeof val !== "string" || val.trim() === "";
+        if (empty) {
+          nextCustomErrors[field.id] = `Please complete "${field.label}".`;
+        }
+      }
+    }
+    setCustomErrors(nextCustomErrors);
+
+    const needsConfirm = formConfig ? formConfig.requireConfirmation : true;
+    setFormError(
+      !needsConfirm || confirmed
+        ? ""
+        : "Please confirm your details to continue."
+    );
+
+    if (
+      nameInvalid ||
+      emailInvalid ||
+      phoneInvalid ||
+      Object.keys(nextCustomErrors).length > 0 ||
+      (needsConfirm && !confirmed)
+    ) {
+      return;
+    }
 
     setActionLoading(true);
     setActionError("");
@@ -201,6 +248,14 @@ export default function EventDetailsClient({ id }: Props) {
 
     try {
       await registerForEvent(event.id);
+      await saveParticipantSubmission(event.id, {
+        phone: phoneValue || undefined,
+        notes: notes.trim() || undefined,
+        dietary: dietary.trim() || undefined,
+        plusOneCount: plusOneName.trim() ? 1 : 0,
+        plusOneName: plusOneName.trim() || undefined,
+        customAnswers,
+      }).catch(() => {});
       setIsRegistered(true);
       setShowForm(false);
       setConfirmed(false);
@@ -208,7 +263,14 @@ export default function EventDetailsClient({ id }: Props) {
       setEmail(null);
       setPhone("");
       setNotes("");
-      setSuccessMessage("You have successfully registered for this event.");
+      setDietary("");
+      setPlusOneName("");
+      setCustomAnswers({});
+      setCustomErrors({});
+      setSuccessMessage(
+        formConfig?.confirmationMessage ||
+          "You have successfully registered for this event."
+      );
     } catch (err) {
       const message =
         err instanceof Error ? err.message : "Unable to process your registration.";
@@ -528,6 +590,159 @@ export default function EventDetailsClient({ id }: Props) {
                 </p>
               )}
             </div>
+
+            {formConfig?.enabled && formConfig.fields.length > 0 && (
+              <div className="space-y-3 border-t border-border pt-3">
+                {formConfig.fields.map((field) => (
+                  <div key={field.id} className="flex flex-col gap-1.5">
+                    {field.type === "checkbox" ? (
+                      <label className="flex items-start gap-2 text-sm text-foreground">
+                        <input
+                          type="checkbox"
+                          checked={Boolean(customAnswers[field.id])}
+                          onChange={(e) => {
+                            setCustomAnswers((prev) => ({
+                              ...prev,
+                              [field.id]: e.target.checked,
+                            }));
+                            if (e.target.checked) {
+                              setCustomErrors((prev) => {
+                                const copy = { ...prev };
+                                delete copy[field.id];
+                                return copy;
+                              });
+                            }
+                          }}
+                          className="mt-0.5 accent-primary"
+                        />
+                        <span>
+                          {field.label}
+                          {field.required && (
+                            <span className="ml-1 text-red-600">*</span>
+                          )}
+                        </span>
+                      </label>
+                    ) : (
+                      <>
+                        <label
+                          htmlFor={`custom-${field.id}`}
+                          className="text-sm font-medium text-foreground"
+                        >
+                          {field.label}
+                          {field.required ? (
+                            <span className="ml-1 text-red-600">*</span>
+                          ) : (
+                            <span className="ml-1 font-normal text-muted">
+                              (optional)
+                            </span>
+                          )}
+                        </label>
+                        {field.type === "select" ? (
+                          <select
+                            id={`custom-${field.id}`}
+                            value={String(customAnswers[field.id] ?? "")}
+                            onChange={(e) => {
+                              setCustomAnswers((prev) => ({
+                                ...prev,
+                                [field.id]: e.target.value,
+                              }));
+                              setCustomErrors((prev) => {
+                                const copy = { ...prev };
+                                delete copy[field.id];
+                                return copy;
+                              });
+                            }}
+                            className="rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary"
+                          >
+                            <option value="">Select an option...</option>
+                            {(field.options ?? []).map((opt) => (
+                              <option key={opt} value={opt}>
+                                {opt}
+                              </option>
+                            ))}
+                          </select>
+                        ) : field.type === "textarea" ? (
+                          <textarea
+                            id={`custom-${field.id}`}
+                            rows={2}
+                            value={String(customAnswers[field.id] ?? "")}
+                            onChange={(e) => {
+                              setCustomAnswers((prev) => ({
+                                ...prev,
+                                [field.id]: e.target.value,
+                              }));
+                              setCustomErrors((prev) => {
+                                const copy = { ...prev };
+                                delete copy[field.id];
+                                return copy;
+                              });
+                            }}
+                            placeholder={field.placeholder}
+                            className="resize-none rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary"
+                          />
+                        ) : (
+                          <input
+                            id={`custom-${field.id}`}
+                            type={field.type}
+                            value={String(customAnswers[field.id] ?? "")}
+                            onChange={(e) => {
+                              setCustomAnswers((prev) => ({
+                                ...prev,
+                                [field.id]: e.target.value,
+                              }));
+                              setCustomErrors((prev) => {
+                                const copy = { ...prev };
+                                delete copy[field.id];
+                                return copy;
+                              });
+                            }}
+                            placeholder={field.placeholder}
+                            className="rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary"
+                          />
+                        )}
+                      </>
+                    )}
+                    {customErrors[field.id] && (
+                      <p role="alert" className="text-xs text-red-600">
+                        {customErrors[field.id]}
+                      </p>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {formConfig?.collectDietary && (
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="reg-dietary" className="text-sm font-medium text-foreground">
+                  Dietary / Seating Preference <span className="font-normal text-muted">(optional)</span>
+                </label>
+                <input
+                  id="reg-dietary"
+                  type="text"
+                  value={dietary}
+                  onChange={(e) => setDietary(e.target.value)}
+                  placeholder="Vegetarian, vegan, front-row accessibility..."
+                  className="rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary"
+                />
+              </div>
+            )}
+
+            {formConfig?.allowPlusOne && (
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="reg-plus-one" className="text-sm font-medium text-foreground">
+                  Accompanying Guest (+1 Name) <span className="font-normal text-muted">(optional)</span>
+                </label>
+                <input
+                  id="reg-plus-one"
+                  type="text"
+                  value={plusOneName}
+                  onChange={(e) => setPlusOneName(e.target.value)}
+                  placeholder="Companion full name if bringing a guest"
+                  className="rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary"
+                />
+              </div>
+            )}
 
             <div className="flex flex-col gap-1.5">
               <label htmlFor="reg-notes" className="text-sm font-medium text-foreground">

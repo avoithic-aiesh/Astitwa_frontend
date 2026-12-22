@@ -1,18 +1,8 @@
 
 import { apiRequest } from "./api";
+import type { User, UserRole, UserStatus } from "./types";
 
-export type UserRole = "MEMBER" | "ADMIN" | "SUPER_ADMIN";
-
-export type UserStatus = "ACTIVE" | "SUSPENDED";
-
-export type User = {
-  id: string;
-  fullName: string;
-  email: string;
-  role: UserRole;
-  status: UserStatus;
-  createdAt?: string;
-};
+export type { User, UserRole, UserStatus };
 
 const TOKEN_KEY = "auth_token";
 

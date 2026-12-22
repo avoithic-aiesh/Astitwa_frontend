@@ -5,18 +5,35 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/components/auth/AuthContext";
 import {
+  BellIcon,
   ChevronDownIcon,
   PlusIcon,
   LogOutIcon,
 } from "@/components/dashboard/icons/AdminIcons";
-import { mockOrganization } from "@/data/mockDashboardData";
+import { getNotifications } from "@/lib/notifications";
 
 export function DashboardHeader() {
   const router = useRouter();
   const { user, logout } = useAuth();
 
   const [isProfileOpen, setIsProfileOpen] = useState(false);
+  const [unreadCount, setUnreadCount] = useState(0);
   const profileRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!user) return;
+    let cancelled = false;
+    getNotifications()
+      .then((res) => {
+        if (!cancelled) setUnreadCount(res.unreadCount);
+      })
+      .catch(() => {
+        // Ignore when backend notifications endpoint is offline
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [user]);
 
   // Close the profile dropdown on outside click
   useEffect(() => {
@@ -35,8 +52,16 @@ export function DashboardHeader() {
   };
 
   const displayName =
-    (user && "fullName" in user ? (user as { fullName?: string }).fullName : undefined) ||
-    mockOrganization.currentAdmin.name;
+    (user && "fullName" in user
+      ? (user as { fullName?: string }).fullName
+      : undefined) || "Event Organizer";
+  const displayEmail = user?.email || "Organizer Account";
+  const roleLabel =
+    user?.role === "SUPER_ADMIN"
+      ? "Super Admin"
+      : user?.role === "ADMIN"
+      ? "Org Admin"
+      : "Organizer";
   const userInitials = displayName
     .split(" ")
     .map((n: string) => n[0])
@@ -49,15 +74,36 @@ export function DashboardHeader() {
       {/* Greeting on the left; primary action and profile on the right */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="font-serif text-2xl md:text-3xl font-bold tracking-tight text-[#702832]">
-            Namaste, Welcome Back!
-          </h1>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h1 className="font-serif text-2xl md:text-3xl font-bold tracking-tight text-[#702832]">
+              Namaste, Welcome Back!
+            </h1>
+            {user?.organizationName && (
+              <span className="rounded-full border border-[#B69252]/40 bg-[#F8F5EE] px-3 py-0.5 text-xs font-semibold text-[#702832]">
+                {user.organizationName}
+              </span>
+            )}
+          </div>
           <p className="mt-1 text-xs md:text-sm text-[#78716C]">
             Here&apos;s what&apos;s happening with your organization today.
           </p>
         </div>
 
         <div className="flex items-center gap-2.5">
+          <Link
+            href="/admin/notifications"
+            aria-label="Notifications"
+            title="Notifications & Reminders"
+            className="relative flex h-10 w-10 items-center justify-center rounded-xl border border-[#E8E1D7] bg-[#FFFFFF] text-[#702832] transition-all hover:border-[#B69252] hover:bg-[#F8F5EE]"
+          >
+            <BellIcon size={18} />
+            {unreadCount > 0 && (
+              <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#D3544D] px-1 text-[10px] font-bold text-white">
+                {unreadCount > 9 ? "9+" : unreadCount}
+              </span>
+            )}
+          </Link>
+
           <Link
             href="/admin/events/create"
             className="inline-flex items-center gap-2 rounded-xl bg-[#702832] px-4 py-2.5 text-xs md:text-sm font-semibold text-white shadow-md shadow-[#702832]/20 transition-all hover:bg-[#5C1E26] hover:shadow-lg active:scale-98"
@@ -81,7 +127,7 @@ export function DashboardHeader() {
                   {displayName}
                 </p>
                 <p className="truncate text-[10px] text-[#78716C]">
-                  Org Admin
+                  {roleLabel}
                 </p>
               </div>
               <ChevronDownIcon size={14} className="text-[#78716C]" />
@@ -92,10 +138,12 @@ export function DashboardHeader() {
                 <div className="border-b border-[#E8E1D7] px-3 py-2">
                   <p className="text-xs font-bold text-[#292524]">{displayName}</p>
                   <p className="text-[11px] text-[#78716C] truncate">
-                    {user?.email || mockOrganization.currentAdmin.email}
+                    {displayEmail}
                   </p>
                   <span className="mt-1 inline-block rounded-md bg-[#B69252]/15 px-2 py-0.5 text-[10px] font-semibold text-[#702832]">
-                    Organization Administrator
+                    {user?.role === "SUPER_ADMIN"
+                      ? "Super Administrator"
+                      : "Organization Administrator"}
                   </span>
                 </div>
 

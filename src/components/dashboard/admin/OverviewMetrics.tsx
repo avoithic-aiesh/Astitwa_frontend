@@ -66,11 +66,16 @@ export function OverviewMetrics({ metrics }: OverviewMetricsProps) {
             </div>
           </div>
 
-          {/* Big Stat, centered in the remaining card space */}
-          <div className="mt-3 flex flex-1 items-center justify-center">
+          {/* Big Stat + Relevant Sub-info */}
+          <div className="mt-3 flex flex-1 flex-col items-center justify-center text-center">
             <span className="font-serif text-[36px] font-extrabold leading-none tracking-tight tabular-nums text-[#292524] md:text-[42px]">
               {item.value}
             </span>
+            {item.subInfo && (
+              <span className="mt-2 text-xs font-medium text-[#78716C]">
+                {item.subInfo}
+              </span>
+            )}
           </div>
         </Link>
       ))}
