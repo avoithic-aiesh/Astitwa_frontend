@@ -333,6 +333,27 @@ export function SubmenuBulletIcon({ size = 6, className = "", ...props }: IconPr
   );
 }
 
+export function ParticipantsIcon({ size = 20, className = "", ...props }: IconProps) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      {...props}
+    >
+      <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+      <circle cx="8.5" cy="7" r="4" />
+      <polyline points="17 11 19 13 23 9" />
+    </svg>
+  );
+}
+
 /**
  * Traditional Nepali Temple / Stupa Logo Icon
  * Elegant multi-tier pagoda architecture with golden finial (Gajur) and torana entrance.

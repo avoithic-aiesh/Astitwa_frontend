@@ -9,8 +9,10 @@ import {
   ContentOrganizationIcon,
   UserManagementIcon,
   NotificationsIcon,
+  ParticipantsIcon,
   SubmenuBulletIcon,
 } from "./icons/SidebarIcons";
+import { ShieldCheck } from "lucide-react";
 import type { NavItem } from "@/types/navigation";
 
 export const SIDEBAR_NAV_ITEMS: NavItem[] = [
@@ -39,7 +41,19 @@ export const SIDEBAR_NAV_ITEMS: NavItem[] = [
         href: "/admin/events/create",
         icon: SubmenuBulletIcon,
       },
+      {
+        id: "event-registrations",
+        title: "Registrations & Check-In",
+        href: "/admin/events/registrations",
+        icon: SubmenuBulletIcon,
+      },
     ],
+  },
+  {
+    id: "participants",
+    title: "Participants & Guests",
+    href: "/admin/participants",
+    icon: ParticipantsIcon,
   },
   {
     id: "content-calendar",
@@ -82,6 +96,12 @@ export const SIDEBAR_NAV_ITEMS: NavItem[] = [
     title: "User Management",
     href: "/admin/user-management",
     icon: UserManagementIcon,
+  },
+  {
+    id: "verification",
+    title: "Verification",
+    href: "/admin/verification",
+    icon: ShieldCheck,
   },
   {
     id: "notifications",
