@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CalendarDays, User } from "lucide-react";
 import EmptyState from "@/components/common/EmptyState";
+import ReasonDialog from "@/components/common/ReasonDialog";
+import TaskThreadDialog from "@/components/tasks/TaskThreadDialog";
 import ErrorState from "@/components/common/ErrorState";
 import LoadingState from "@/components/common/LoadingState";
 import { getAdminEvents } from "@/lib/admin";
@@ -12,6 +14,7 @@ import {
   getCrossEventTasks,
   getWorkload,
   listAssignableUsers,
+  reviewTask,
 } from "@/lib/tasks";
 import {
   TASK_PRIORITY_LABELS,
@@ -49,6 +52,42 @@ export function TaskManagementSegment() {
   const [initialLoading, setInitialLoading] = useState(true);
   const [tasksLoading, setTasksLoading] = useState(false);
   const [error, setError] = useState("");
+
+  // Review of tasks the assignee submitted (UNDER_REVIEW).
+  const [reviewBusyId, setReviewBusyId] = useState<string | null>(null);
+  const [reviewError, setReviewError] = useState("");
+  const [reviewNotice, setReviewNotice] = useState("");
+  const [changesFor, setChangesFor] = useState<Task | null>(null);
+  // Task whose comments, attachments and history are open.
+  const [discussionFor, setDiscussionFor] = useState<Task | null>(null);
+
+  async function submitReview(task: Task, decision: "APPROVE" | "REQUEST_CHANGES", note?: string) {
+    setReviewBusyId(task.id);
+    setReviewError("");
+    setReviewNotice("");
+    try {
+      const updated = await reviewTask(task.eventId, task.id, decision, note);
+      setTasks((prev) =>
+        prev.map((t) => (t.id === updated.id ? { ...updated, eventTitle: t.eventTitle } : t))
+      );
+      setReviewNotice(
+        decision === "APPROVE"
+          ? `"${task.title}" approved and marked completed.`
+          : `Sent "${task.title}" back to ${task.assigneeName ?? "the assignee"} with your notes.`
+      );
+      setWorkload(await getWorkload());
+    } finally {
+      setReviewBusyId(null);
+    }
+  }
+
+  async function handleApprove(task: Task) {
+    try {
+      await submitReview(task, "APPROVE");
+    } catch (err) {
+      setReviewError(err instanceof Error ? err.message : "Could not approve the task.");
+    }
+  }
 
   const loadMetadataAndWorkload = useCallback(async () => {
     const [eventsData, usersData, workloadData] = await Promise.all([
@@ -265,6 +304,17 @@ export function TaskManagementSegment() {
             </div>
           </section>
 
+          {reviewNotice && (
+            <p role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+              {reviewNotice}
+            </p>
+          )}
+          {reviewError && (
+            <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+              {reviewError}
+            </p>
+          )}
+
           {/* Tasks Grouped by Status */}
           <section aria-label="Tasks by status" className="space-y-4">
             {tasksLoading ? (
@@ -349,6 +399,37 @@ export function TaskManagementSegment() {
                               </span>
                             )}
                           </div>
+
+                          <div className="flex flex-wrap gap-2 sm:shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => setDiscussionFor(task)}
+                              className="min-h-11 rounded-lg border border-border px-3 text-xs font-semibold text-foreground transition hover:border-primary"
+                            >
+                              Discussion<span className="sr-only">: {task.title}</span>
+                            </button>
+                          </div>
+
+                          {task.status === "UNDER_REVIEW" && (
+                            <div className="flex flex-wrap gap-2 sm:shrink-0">
+                              <button
+                                type="button"
+                                disabled={reviewBusyId === task.id}
+                                onClick={() => void handleApprove(task)}
+                                className="min-h-11 rounded-lg bg-primary px-3 text-xs font-semibold text-white transition hover:bg-primary-hover disabled:opacity-60"
+                              >
+                                Approve<span className="sr-only">: {task.title}</span>
+                              </button>
+                              <button
+                                type="button"
+                                disabled={reviewBusyId === task.id}
+                                onClick={() => setChangesFor(task)}
+                                className="min-h-11 rounded-lg border border-border px-3 text-xs font-semibold text-foreground transition hover:border-primary disabled:opacity-60"
+                              >
+                                Request changes<span className="sr-only">: {task.title}</span>
+                              </button>
+                            </div>
+                          )}
                         </li>
                       ))}
                     </ul>
@@ -429,6 +510,24 @@ export function TaskManagementSegment() {
           </section>
         </>
       )}
+
+      <TaskThreadDialog task={discussionFor} onClose={() => setDiscussionFor(null)} />
+
+      <ReasonDialog
+        open={changesFor !== null}
+        title="Request changes"
+        description={
+          changesFor
+            ? `"${changesFor.title}" goes back to ${changesFor.assigneeName ?? "the assignee"}'s in-progress column with your notes.`
+            : ""
+        }
+        confirmLabel="Send back"
+        reasonLabel="What should be changed?"
+        onClose={() => setChangesFor(null)}
+        onConfirm={async (note) => {
+          if (changesFor) await submitReview(changesFor, "REQUEST_CHANGES", note);
+        }}
+      />
     </div>
   );
 }
