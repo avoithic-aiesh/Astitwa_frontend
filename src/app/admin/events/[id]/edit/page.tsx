@@ -55,14 +55,6 @@ function EditEventContent() {
   return (
       <PageContainer>
         <div className="mx-auto mb-8 max-w-3xl">
-          <button
-            type="button"
-            onClick={() => router.back()}
-            className="mb-5 text-sm font-medium text-muted transition hover:text-primary"
-          >
-            ← Back
-          </button>
-
           <h1 className="text-3xl font-bold text-foreground">
             Edit Event
           </h1>

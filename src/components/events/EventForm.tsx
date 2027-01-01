@@ -19,6 +19,9 @@ import {
   type CreateEventData,
 } from "@/lib/admin";
 import { checkScheduleConflict } from "@/lib/events";
+import { useAuth } from "@/components/auth/AuthContext";
+import { canPublishEvents } from "@/lib/roles";
+import { ACCEPTED_IMAGE_ACCEPT, imageFileProblem, uploadImage } from "@/lib/media";
 
 type Props = {
   event?: Event;
@@ -104,6 +107,10 @@ export default function EventForm({ event, onSuccess, onDeleted }: Props) {
   const [hasConflict, setHasConflict] = useState(false);
   const [conflicts, setConflicts] = useState<ScheduleConflict[]>([]);
 
+  const { user } = useAuth();
+  // Unverified organizations can keep drafts but not make events public.
+  const canPublish = canPublishEvents(user);
+
   const isEditing = Boolean(event);
   const statusOptions: EventStatus[] = event
     ? [event.status, ...statusTransitions[event.status]]
@@ -149,8 +156,10 @@ export default function EventForm({ event, onSuccess, onDeleted }: Props) {
 
     if (!file) return;
 
-    if (!file.type.startsWith("image/")) {
-      setError("Please choose an image file for the event photo.");
+    const problem = imageFileProblem(file);
+    if (problem) {
+      setError(problem);
+      e.target.value = "";
       return;
     }
 
@@ -158,24 +167,8 @@ export default function EventForm({ event, onSuccess, onDeleted }: Props) {
     setError("");
 
     try {
-      const formData = new FormData();
-
-      formData.append("file", file);
-
-      const response = await fetch("/api/uploads", {
-        method: "POST",
-        body: formData,
-      });
-      const body = (await response.json()) as {
-        url?: string;
-        error?: string;
-      };
-
-      if (!response.ok || !body.url) {
-        throw new Error(body.error ?? "Could not upload the image.");
-      }
-
-      setValues((previous) => ({ ...previous, photoUrl: body.url as string }));
+      const url = await uploadImage(file);
+      setValues((previous) => ({ ...previous, photoUrl: url }));
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Could not upload the image."
@@ -553,13 +546,25 @@ export default function EventForm({ event, onSuccess, onDeleted }: Props) {
             onChange={(e) => handleChange("status", e.target.value)}
             className={inputClass}
             disabled={saving}
+            aria-describedby={canPublish ? undefined : "status-publish-hint"}
           >
             {statusOptions.map((status) => (
-              <option key={status} value={status}>
+              <option
+                key={status}
+                value={status}
+                disabled={
+                  status === "PUBLISHED" && !canPublish && event?.status !== "PUBLISHED"
+                }
+              >
                 {statusLabels[status]}
               </option>
             ))}
           </select>
+          {!canPublish && (
+            <p id="status-publish-hint" className="mt-1 text-xs text-muted">
+              Publishing is available once your organization is verified.
+            </p>
+          )}
         </div>
       </div>
 
@@ -573,7 +578,7 @@ export default function EventForm({ event, onSuccess, onDeleted }: Props) {
           </span>
         </div>
         <p className="mb-3 text-xs text-muted">
-          Upload a poster (JPG, PNG, WebP, GIF up to 5 MB), or paste a hosted
+          Upload a poster (JPEG, PNG or WebP up to 5 MB), or paste a hosted
           image URL below.
         </p>
 
@@ -612,7 +617,7 @@ export default function EventForm({ event, onSuccess, onDeleted }: Props) {
               {uploadingPhoto ? "Uploading..." : "Upload Photo"}
               <input
                 type="file"
-                accept="image/*"
+                accept={ACCEPTED_IMAGE_ACCEPT}
                 onChange={handlePhotoUpload}
                 className="hidden"
                 disabled={saving || uploadingPhoto}

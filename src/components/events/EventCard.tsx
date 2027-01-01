@@ -3,6 +3,7 @@ import Link from "next/link";
 import { CalendarDays, Clock, MapPin } from "lucide-react";
 import type { Event } from "@/lib/types";
 import { formatDate, formatTimeRange } from "@/lib/format";
+import OrganizerBadge from "./OrganizerBadge";
 import StatusBadge from "./StatusBadge";
 
 const FALLBACK_PHOTOS = [
@@ -70,6 +71,7 @@ export default function EventCard({ event, photoIndex }: Props) {
           <h3 className="font-display text-xl font-bold leading-snug text-foreground transition-colors group-hover:text-primary">
             {event.title}
           </h3>
+          <OrganizerBadge event={event} className="mt-2" />
 
           <ul className="mt-4 mb-6 space-y-2.5 text-sm text-muted">
             <li className="flex items-center gap-2">
