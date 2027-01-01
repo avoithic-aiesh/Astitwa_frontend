@@ -1,10 +1,13 @@
 import { apiRequest } from "./api";
 import type {
+  EventTask,
   PlanningSummary,
   Task,
   TaskInput,
   TaskProgress,
+  TaskReviewDecision,
   TaskStatus,
+  TeamWorkloadItem,
   User,
   WorkloadRow,
 } from "./types";
@@ -50,6 +53,23 @@ export async function updateTask(
       method: "PATCH",
       body: JSON.stringify(input),
     }
+  );
+  return res.task;
+}
+
+/**
+ * Decides on a task the assignee submitted for review. Approving marks it done;
+ * requesting changes sends it back to in progress and needs a note.
+ */
+export async function reviewTask(
+  eventId: string,
+  taskId: string,
+  decision: TaskReviewDecision,
+  note?: string
+): Promise<Task> {
+  const res = await apiRequest<{ task: Task }>(
+    `/events/${encodeURIComponent(eventId)}/tasks/${encodeURIComponent(taskId)}/review`,
+    { method: "POST", body: JSON.stringify({ decision, note }) }
   );
   return res.task;
 }
@@ -114,7 +134,37 @@ export async function listAssignableUsers(): Promise<
     .filter(
       (user) =>
         user.status === "ACTIVE" &&
-        (user.role === "ADMIN" || user.role === "SUPER_ADMIN")
+        (user.role === "ADMIN" || user.role === "EMPLOYEE")
     )
     .map((user) => ({ id: user.id, fullName: user.fullName }));
+}
+
+// Names used by the admin dashboard task tracking. They call the same
+// endpoints as the functions above, so there is one implementation.
+
+export function getAllTasks(filters?: {
+  eventId?: string;
+  status?: TaskStatus;
+}): Promise<EventTask[]> {
+  return getCrossEventTasks(filters);
+}
+
+export function getTeamWorkload(): Promise<TeamWorkloadItem[]> {
+  return getWorkload();
+}
+
+export function createEventTask(eventId: string, input: TaskInput): Promise<EventTask> {
+  return createTask(eventId, input);
+}
+
+export function updateEventTask(
+  eventId: string,
+  taskId: string,
+  changes: Partial<TaskInput>
+): Promise<EventTask> {
+  return updateTask(eventId, taskId, changes);
+}
+
+export function deleteEventTask(eventId: string, taskId: string): Promise<void> {
+  return deleteTask(eventId, taskId);
 }

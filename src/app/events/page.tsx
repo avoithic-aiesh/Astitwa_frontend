@@ -2,7 +2,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { CalendarDays, Search } from "lucide-react";
+import { CalendarDays, Search, Tag } from "lucide-react";
 
 import EventCard from "@/components/events/EventCard";
 import LoadingState from "@/components/common/LoadingState";
@@ -23,12 +23,25 @@ function getDateKey(date: string): string {
   return `${year}-${month}-${day}`;
 }
 
+// The category filter lives in the URL (?category=Concert) so a filtered list can be shared.
+function readCategoryFromUrl(): string {
+  return new URLSearchParams(window.location.search).get("category") ?? "";
+}
+
+function writeCategoryToUrl(category: string) {
+  const url = new URL(window.location.href);
+  if (category) url.searchParams.set("category", category);
+  else url.searchParams.delete("category");
+  window.history.replaceState(null, "", url);
+}
+
 export default function EventsPage() {
   const [events, setEvents] = useState<Event[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
   const [selectedDate, setSelectedDate] = useState("");
+  const [category, setCategory] = useState("");
 
   const loadEvents = useCallback(async () => {
     setLoading(true);
@@ -57,6 +70,7 @@ export default function EventsPage() {
     let active = true;
 
     async function run() {
+      setCategory(readCategoryFromUrl());
       await loadEvents();
     }
 
@@ -69,6 +83,20 @@ export default function EventsPage() {
     };
   }, [loadEvents]);
 
+  // Categories that published events actually use, plus the one in the URL.
+  const categories = Array.from(
+    new Set(
+      [...events.map((event) => event.category), category].filter(
+        (value): value is string => Boolean(value)
+      )
+    )
+  ).sort((a, b) => a.localeCompare(b));
+
+  function handleCategoryChange(next: string) {
+    setCategory(next);
+    writeCategoryToUrl(next);
+  }
+
   const filteredEvents = events.filter((event) => {
     const searchText = search.trim().toLowerCase();
 
@@ -80,7 +108,9 @@ export default function EventsPage() {
       !selectedDate ||
       getDateKey(event.startsAt) === selectedDate;
 
-    return matchesSearch && matchesDate;
+    const matchesCategory = !category || event.category === category;
+
+    return matchesSearch && matchesDate && matchesCategory;
   });
 
   return (
@@ -98,7 +128,7 @@ export default function EventsPage() {
         </p>
       </div>
 
-      <div className="mb-8 flex flex-row items-center gap-3">
+      <div className="mb-8 flex flex-col gap-3 sm:flex-row sm:items-center">
         <div className="relative min-w-0 flex-1">
           <Search
             aria-hidden="true"
@@ -115,6 +145,29 @@ export default function EventsPage() {
             placeholder="Search by title or venue..."
             className="w-full rounded-lg border border-border bg-surface py-2.5 pl-10 pr-4 text-sm outline-none focus:border-primary"
           />
+        </div>
+
+        <div className="relative shrink-0">
+          <Tag
+            aria-hidden="true"
+            className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted"
+          />
+          <label htmlFor="event-category" className="sr-only">
+            Filter by category
+          </label>
+          <select
+            id="event-category"
+            value={category}
+            onChange={(e) => handleCategoryChange(e.target.value)}
+            className="min-h-11 w-full rounded-lg border border-border bg-surface py-2.5 pl-10 pr-8 text-sm outline-none focus:border-primary sm:w-auto"
+          >
+            <option value="">All categories</option>
+            {categories.map((name) => (
+              <option key={name} value={name}>
+                {name}
+              </option>
+            ))}
+          </select>
         </div>
 
         <div className="relative shrink-0">
@@ -150,7 +203,7 @@ export default function EventsPage() {
       ) : filteredEvents.length === 0 ? (
         <EmptyState
           title="No matching events"
-          message="Try changing your search or selecting a different date."
+          message="Try changing your search, category or date."
         />
       ) : (
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">

@@ -4,7 +4,19 @@ import { TaskManagementSegment } from "@/components/dashboard/segments/TaskManag
 import { EventManagementSegment } from "@/components/dashboard/segments/EventManagementSegment";
 import { PostSchedulingSegment } from "@/components/dashboard/segments/PostSchedulingSegment";
 import { AnalyticsSegment } from "@/components/dashboard/segments/AnalyticsSegment";
+import { ContentCalendarSegment } from "@/components/dashboard/segments/ContentCalendarSegment";
+import { ContentOrganizationSegment } from "@/components/dashboard/segments/ContentOrganizationSegment";
+import { ContentIdeasSegment } from "@/components/dashboard/segments/ContentIdeasSegment";
+import { ParticipantManagementSegment } from "@/components/dashboard/segments/ParticipantManagementSegment";
+import { NotificationsSegment } from "@/components/dashboard/segments/NotificationsSegment";
+import { UserManagementSegment } from "@/components/dashboard/segments/UserManagementSegment";
+import { OrganizationVerificationSegment } from "@/components/dashboard/segments/OrganizationVerificationSegment";
+import { SettingsSegment } from "@/components/dashboard/segments/SettingsSegment";
 import { GenericSegmentView } from "@/components/dashboard/segments/GenericSegmentView";
+
+// The admin layout's AdminGuard renders nothing on the server (the session lives in
+// sessionStorage), so Next.js cannot validate instant navigation here. Opt out.
+export const instant = false;
 
 interface SlugPageProps {
   params: Promise<{
@@ -22,16 +34,32 @@ async function SectionContent({ params }: SlugPageProps) {
     .join(" › ");
 
   switch (mainSegment) {
+    case "content-calendar":
+      return <ContentCalendarSegment />;
+    case "content-ideas":
+      return <ContentIdeasSegment />;
+    case "content-organization":
+      return <ContentOrganizationSegment />;
     case "content-approval":
       return <ContentApprovalSegment />;
     case "task-management":
       return <TaskManagementSegment />;
     case "events":
       return <EventManagementSegment subpath={subpath} />;
+    case "participants":
+      return <ParticipantManagementSegment />;
+    case "notifications":
+      return <NotificationsSegment />;
     case "post-scheduling":
       return <PostSchedulingSegment />;
     case "analytics":
       return <AnalyticsSegment />;
+    case "user-management":
+      return <UserManagementSegment />;
+    case "verification":
+      return <OrganizationVerificationSegment />;
+    case "settings":
+      return <SettingsSegment />;
     default:
       return (
         <GenericSegmentView

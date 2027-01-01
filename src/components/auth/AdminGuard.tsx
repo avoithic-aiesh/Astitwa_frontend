@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 
 import { useAuth } from "./AuthContext";
 import LoadingState from "@/components/common/LoadingState";
+import { homePathFor } from "@/lib/roles";
 import type { UserRole } from "@/lib/types";
 
 type Props = {
@@ -13,7 +14,8 @@ type Props = {
   roles?: UserRole[];
 };
 
-const DEFAULT_ALLOWED_ROLES: UserRole[] = ["ADMIN", "SUPER_ADMIN"];
+// The organization admin dashboard. The platform console passes ["SUPER_ADMIN"].
+const DEFAULT_ALLOWED_ROLES: UserRole[] = ["ADMIN"];
 
 export default function AdminGuard({
   children,
@@ -32,8 +34,9 @@ export default function AdminGuard({
       return;
     }
 
+    // Signed in without access here: send them to their own area.
     if (!hasPermission) {
-      router.replace("/");
+      router.replace(homePathFor(user));
     }
   }, [user, loading, hasPermission, router]);
 

@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import EmptyState from "@/components/common/EmptyState";
 import ErrorState from "@/components/common/ErrorState";
@@ -83,14 +82,6 @@ export default function PlanClient({ id }: Props) {
             title="Event not found"
             message="This event could not be found. It may have been deleted or the link is invalid."
           />
-          <div className="text-center">
-            <Link
-              href="/admin/events"
-              className="inline-flex min-h-11 items-center rounded-lg bg-primary px-5 text-sm font-semibold text-white transition-colors hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-            >
-              Back to Events
-            </Link>
-          </div>
         </div>
       </PageContainer>
     );

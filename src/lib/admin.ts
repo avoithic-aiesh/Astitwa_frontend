@@ -6,6 +6,9 @@ export type CreateEventData = {
   title: string;
   description?: string;
   venue: string;
+  /** Optional. An empty string clears the value on the backend. */
+  address?: string | null;
+  city?: string | null;
   startsAt: string;
   endsAt: string;
   capacity: number;
@@ -13,6 +16,8 @@ export type CreateEventData = {
   status?: EventStatus;
   /** Event poster / cover image URL. */
   imageUrl?: string;
+  category?: string | null;
+  tags?: string[];
 };
 
 export type UpdateEventData = Partial<CreateEventData> & {
@@ -22,6 +27,8 @@ export type UpdateEventData = Partial<CreateEventData> & {
 export type AdminRegistration = {
   id: string;
   registeredAt: string;
+  attended?: boolean;
+  attendedAt?: string | null;
   user: {
     id: string;
     fullName: string;
@@ -80,4 +87,38 @@ export async function getEventRegistrations(
   );
 
   return body.registrations ?? [];
+}
+
+export async function updateRegistrationAttendance(
+  eventId: string,
+  registrationId: string,
+  attended: boolean
+): Promise<{
+  id: string;
+  eventId: string;
+  userId: string;
+  createdAt: string;
+  attended: boolean;
+  attendedAt: string | null;
+}> {
+  const body = await apiRequest<{
+    registration: {
+      id: string;
+      eventId: string;
+      userId: string;
+      createdAt: string;
+      attended: boolean;
+      attendedAt: string | null;
+    };
+  }>(
+    `/events/${encodeURIComponent(eventId)}/registrations/${encodeURIComponent(
+      registrationId
+    )}`,
+    {
+      method: "PATCH",
+      body: JSON.stringify({ attended }),
+    }
+  );
+
+  return body.registration;
 }

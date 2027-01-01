@@ -4,6 +4,7 @@ import { useState, Suspense } from "react";
 import { Sidebar } from "@/components/dashboard/Sidebar";
 import { MenuIcon, NepaliTempleLogo } from "@/components/dashboard/icons/SidebarIcons";
 import AdminGuard from "@/components/auth/AdminGuard";
+import VerificationBanner from "@/components/dashboard/admin/VerificationBanner";
 
 export default function DashboardLayout({
   children,
@@ -56,6 +57,7 @@ export default function DashboardLayout({
 
         {/* Dashboard Main Workspace */}
         <main className="flex-1 overflow-y-auto">
+          <VerificationBanner />
           {children}
         </main>
       </div>

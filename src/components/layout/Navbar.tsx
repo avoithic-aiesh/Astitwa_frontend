@@ -5,6 +5,9 @@ import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/components/auth/AuthContext";
 import PagodaLogo from "@/components/common/PagodaLogo";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { KanbanSquare, ShieldCheck } from "lucide-react";
+import { hasTaskBoard, isEmployee, isOrganizationAdmin, isSuperAdmin } from "@/lib/roles";
+import UserAvatar from "@/components/profile/UserAvatar";
 
 const emptySubscribe = () => () => { };
 
@@ -23,7 +26,9 @@ export default function Navbar() {
   const router = useRouter();
   const { user, loading, logout } = useAuth();
 
-  const isAdmin = user?.role === "ADMIN" || user?.role === "SUPER_ADMIN";
+  const isAdmin = isOrganizationAdmin(user);
+  const isPlatformAdmin = isSuperAdmin(user);
+  const showTaskBoard = hasTaskBoard(user);
 
   function isActive(href: string) {
     return href === "/" ? pathname === "/" : pathname.startsWith(href);
@@ -81,9 +86,13 @@ export default function Navbar() {
         aria-haspopup="menu"
         aria-expanded={menuOpen}
         aria-label="Open profile menu"
-        className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-red-600 text-sm font-bold text-white ring-2 ring-white/30 transition-all hover:bg-red-500 hover:ring-white/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+        className="flex h-10 w-10 cursor-pointer items-center justify-center overflow-hidden rounded-full bg-red-600 text-sm font-bold text-white ring-2 ring-white/30 transition-all hover:bg-red-500 hover:ring-white/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
       >
-        {(user.fullName?.trim()?.[0] ?? user.email?.[0] ?? "U").toUpperCase()}
+        {user.avatarUrl ? (
+          <UserAvatar user={user} size="sm" />
+        ) : (
+          (user.fullName?.trim()?.[0] ?? user.email?.[0] ?? "U").toUpperCase()
+        )}
       </button>
 
       {menuOpen && (
@@ -101,30 +110,103 @@ export default function Navbar() {
 
             <div className="mx-4 my-1 border-t border-border" />
 
-            {isAdmin && (
+            {isPlatformAdmin && (
               <Link
-                href="/my-events"
+                href="/platform"
+                role="menuitem"
+                onClick={() => setMenuOpen(false)}
+                className="flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-rose-soft hover:text-primary"
+              >
+                <ShieldCheck size={16} aria-hidden="true" />
+                Platform Console
+              </Link>
+            )}
+
+            {isAdmin && (
+              <>
+                <Link
+                  href="/admin"
+                  role="menuitem"
+                  onClick={() => setMenuOpen(false)}
+                  className="flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-rose-soft hover:text-primary"
+                >
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <rect x="3" y="3" width="7" height="9" />
+                    <rect x="14" y="3" width="7" height="5" />
+                    <rect x="14" y="12" width="7" height="9" />
+                    <rect x="3" y="16" width="7" height="5" />
+                  </svg>
+                  Admin Dashboard
+                </Link>
+                <Link
+                  href="/my-events"
+                  role="menuitem"
+                  onClick={() => setMenuOpen(false)}
+                  className="flex items-center gap-2.5 px-4 py-2.5 text-sm text-foreground transition-colors hover:bg-rose-soft hover:text-primary"
+                >
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <rect x="3" y="4" width="18" height="18" rx="2" />
+                    <path d="M16 2v4M8 2v4M3 10h18" />
+                  </svg>
+                  My Events
+                </Link>
+              </>
+            )}
+
+            {showTaskBoard && (
+              <Link
+                href="/employee"
                 role="menuitem"
                 onClick={() => setMenuOpen(false)}
                 className="flex items-center gap-2.5 px-4 py-2.5 text-sm text-foreground transition-colors hover:bg-rose-soft hover:text-primary"
               >
-                <svg
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <rect x="3" y="4" width="18" height="18" rx="2" />
-                  <path d="M16 2v4M8 2v4M3 10h18" />
-                </svg>
-                My Events
+                <KanbanSquare size={16} aria-hidden="true" />
+                My Tasks
               </Link>
             )}
+
+            <Link
+              href="/notifications"
+              role="menuitem"
+              onClick={() => setMenuOpen(false)}
+              className="flex items-center gap-2.5 px-4 py-2.5 text-sm text-foreground transition-colors hover:bg-rose-soft hover:text-primary"
+            >
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+                <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+              </svg>
+              Notifications
+            </Link>
 
             <Link
               href="/profile"
@@ -178,8 +260,8 @@ export default function Navbar() {
     </div>
   );
 
-  // Hide on dashboard pages so dashboard has full sidebar layout
-  if (pathname.startsWith("/admin")) {
+  // Hidden in the admin dashboard, platform console and task board, which have their own chrome.
+  if (["/admin", "/platform", "/employee"].some((area) => pathname.startsWith(area))) {
     return null;
   }
 
@@ -207,7 +289,7 @@ export default function Navbar() {
             <>
               {isAdmin && (
                 <Link
-                  href="/admin/events/new"
+                  href="/admin/events/create"
                   aria-label="Add Event"
                   className="inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-lg border border-soft-white/60 bg-soft-white/15 px-3.5 py-2 text-sm font-semibold text-soft-white transition-colors hover:bg-soft-white hover:text-burgundy-deep focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-soft-white"
                 >
@@ -229,6 +311,11 @@ export default function Navbar() {
               {user.role === "MEMBER" && (
                 <Link href="/my-events" className={navLinkClass("/my-events")}>
                   My Events
+                </Link>
+              )}
+              {isEmployee(user) && (
+                <Link href="/employee" className={navLinkClass("/employee")}>
+                  My Tasks
                 </Link>
               )}
               {userMenu}

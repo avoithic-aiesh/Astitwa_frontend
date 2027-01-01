@@ -1,108 +1,209 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { getAdminEvents } from "@/lib/admin";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/components/auth/AuthContext";
-import type { Event } from "@/lib/types";
+import { AdminTaskTrackingSection } from "@/components/dashboard/admin/AdminTaskTrackingSection";
+import { AnalyticsCharts } from "@/components/dashboard/admin/AnalyticsCharts";
+import { ContentCalendarPreview } from "@/components/dashboard/admin/ContentCalendarPreview";
 import { DashboardHeader } from "@/components/dashboard/admin/DashboardHeader";
 import { OverviewMetrics } from "@/components/dashboard/admin/OverviewMetrics";
 import { SocialMediaOverview } from "@/components/dashboard/admin/SocialMediaOverview";
-import { ContentCalendarPreview } from "@/components/dashboard/admin/ContentCalendarPreview";
-import { AnalyticsCharts } from "@/components/dashboard/admin/AnalyticsCharts";
 import {
-  getMetricsByDateRange,
-  mockSocialAccounts,
-  mockSocialStats,
-} from "@/data/mockDashboardData";
-import type { DateRange } from "@/types/dashboard-admin";
+  UpcomingEventsSection,
+  type EventParticipantSummary,
+} from "@/components/dashboard/admin/UpcomingEventsSection";
+import { getAdminEvents } from "@/lib/admin";
+import {
+  computeContentStats,
+  getOrganizationAnalytics,
+} from "@/lib/contentStore";
+import type { OrganizationAnalyticsResponse } from "@/types/content-promotion";
+import type { Event } from "@/lib/types";
+import type { MetricCardData } from "@/types/dashboard-admin";
 
 export default function DashboardPage() {
-  const selectedRange: DateRange = "30d";
-
-  const [events, setEvents] = useState<Event[] | null>(null);
-  const [loadError, setLoadError] = useState<string | null>(null);
-
   const { user, loading: authLoading } = useAuth();
 
+  const [events, setEvents] = useState<Event[]>([]);
+  const [analytics, setAnalytics] =
+    useState<OrganizationAnalyticsResponse | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+
+  const loadDashboard = useCallback(async () => {
+    if (!user) return;
+    setLoading(true);
+    setLoadError(null);
+    try {
+      const [eventList, analyticsRes] = await Promise.all([
+        getAdminEvents(),
+        getOrganizationAnalytics(),
+      ]);
+      setEvents(eventList);
+      setAnalytics(analyticsRes);
+    } catch (err) {
+      setLoadError(
+        err instanceof Error
+          ? err.message
+          : "Could not load organization dashboard data."
+      );
+      setEvents([]);
+      setAnalytics(null);
+    } finally {
+      setLoading(false);
+    }
+  }, [user]);
+
   useEffect(() => {
-    // Wait until the session has been validated; the token lives in
-    // sessionStorage, so a request without a confirmed user goes out
-    // unauthenticated and the backend answers "Login required".
     if (authLoading) return;
     if (!user) {
-      setLoadError("You're not signed in on this tab. Please log in again.");
+      setLoading(false);
+      setLoadError("Please sign in with an organization admin account.");
       return;
     }
+    loadDashboard();
+  }, [authLoading, user, loadDashboard]);
 
-    let cancelled = false;
-    setLoadError(null);
-    getAdminEvents()
-      .then((data) => {
-        if (!cancelled) setEvents(data);
-      })
-      .catch((err: unknown) => {
-        if (!cancelled) {
-          setLoadError(err instanceof Error ? err.message : "Could not load events.");
-        }
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [authLoading, user]);
+  const socialPosts = useMemo(
+    () => analytics?.posts ?? [],
+    [analytics]
+  );
+  const socialStats = useMemo(
+    () => computeContentStats(socialPosts),
+    [socialPosts]
+  );
 
-  // Events and registrations are live; Published Posts is still mock data
-  // because the backend has no social-posts endpoint yet.
-  const metrics = getMetricsByDateRange(selectedRange).map((m) => {
-    if (m.id === "events") {
-      return { ...m, value: events ? events.length : "—" };
-    }
-    if (m.id === "registrations") {
-      const hasCounts = events?.some((e) => typeof e.registeredCount === "number");
-      const total = events?.reduce((sum, e) => sum + (e.registeredCount ?? 0), 0) ?? 0;
-      return {
-        ...m,
-        value: events && hasCounts ? total.toLocaleString("en-US") : "—",
+  const participantStats = useMemo(() => {
+    const map: Record<string, EventParticipantSummary> = {};
+    for (const row of analytics?.eventAnalytics ?? []) {
+      map[row.eventId] = {
+        totalGuests: row.registrationsCount,
+        confirmed: row.registrationsCount,
+        checkedIn: row.checkedInCount,
+        vipCount: row.vipCount,
       };
     }
-    return m;
-  });
+    return map;
+  }, [analytics]);
+
+  const metrics: MetricCardData[] = useMemo(() => {
+    const publishedEvents = events.filter(
+      (e) => e.status === "PUBLISHED"
+    ).length;
+    const draftEvents = events.filter((e) => e.status === "DRAFT").length;
+
+    const totalRegistered = (analytics?.eventAnalytics ?? []).reduce(
+      (sum, row) => sum + row.registrationsCount,
+      0
+    );
+    const totalCheckedIn = (analytics?.eventAnalytics ?? []).reduce(
+      (sum, row) => sum + row.checkedInCount,
+      0
+    );
+    const totalVip = (analytics?.eventAnalytics ?? []).reduce(
+      (sum, row) => sum + row.vipCount,
+      0
+    );
+
+    return [
+      {
+        id: "events",
+        title: "Total Events",
+        value: loading ? "—" : events.length,
+        change: `${publishedEvents} published`,
+        isPositive: publishedEvents > 0,
+        subInfo: `${publishedEvents} Published · ${draftEvents} Drafts`,
+        href: "/admin/events",
+        iconName: "events",
+      },
+      {
+        id: "registrations",
+        title: "Total Registrations",
+        value: loading ? "—" : totalRegistered.toLocaleString("en-US"),
+        change: `${totalCheckedIn} checked in`,
+        isPositive: totalRegistered > 0,
+        subInfo: `${totalCheckedIn} Checked In · ${totalVip} VIP Guests`,
+        href: "/admin/participants",
+        iconName: "registrations",
+      },
+      {
+        id: "posts",
+        title: "Published Posts",
+        value: loading ? "—" : socialStats.published,
+        change: `${socialStats.scheduled} scheduled`,
+        isPositive: socialStats.published > 0,
+        subInfo: `${socialStats.scheduled} Scheduled · ${socialStats.pendingApproval} In Review`,
+        href: "/admin/post-scheduling",
+        iconName: "posts",
+      },
+    ];
+  }, [events, analytics, socialStats, loading]);
 
   return (
     <div className="min-h-full pb-16">
-      {/* 1. Welcome Header, Org Identity, Date Filter, and Quick Actions */}
+      {/* 1. Welcome Header, Notifications Shortcut, Primary Action, and Profile */}
       <DashboardHeader />
 
       {/* Main Workspace Body */}
-      <div className="mx-auto max-w-[1600px] px-4 py-8 sm:px-6 lg:px-8 space-y-10">
-        {/* 2. Four Summary Cards */}
-        <section aria-label="Key Performance Indicators">
-          {loadError && (
-            <p
-              role="alert"
-              className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-sm text-rose-700"
+      <div className="mx-auto max-w-[1600px] space-y-10 px-4 py-8 sm:px-6 lg:px-8">
+        {loadError && (
+          <div
+            role="alert"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-5 py-3 text-sm text-rose-700"
+          >
+            <span>Unable to load database records: {loadError}</span>
+            <button
+              type="button"
+              onClick={loadDashboard}
+              className="rounded-lg bg-rose-700 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-rose-800"
             >
-              Couldn&apos;t load live event data: {loadError}
-            </p>
-          )}
+              Retry
+            </button>
+          </div>
+        )}
+
+        {/* 2. Summary KPI Cards */}
+        <section aria-label="Key Performance Indicators">
           <OverviewMetrics metrics={metrics} />
         </section>
 
-        {/* 3. Social Media Overview */}
-        <section aria-label="Social Media Overview">
-          <SocialMediaOverview
-            accounts={mockSocialAccounts}
-            stats={mockSocialStats}
+        {/* 3. Upcoming & Active Events */}
+        <section aria-label="Upcoming Events">
+          <UpcomingEventsSection
+            events={events}
+            participantStats={participantStats}
           />
         </section>
 
-        {/* 4. Content Calendar Preview */}
-        <section aria-label="Content Calendar Preview">
-          <ContentCalendarPreview />
+        {/* 4. Social Media Overview */}
+        <section aria-label="Social Media Overview">
+          <SocialMediaOverview
+            accounts={analytics?.accounts ?? []}
+            stats={socialStats}
+            socialMetricsAvailable={analytics?.socialMetricsAvailable ?? false}
+            socialMetricsReason={analytics?.socialMetricsReason ?? null}
+            socialTotals={analytics?.socialTotals ?? null}
+          />
         </section>
 
-        {/* 5. Analytics & Performance Charts */}
+        {/* 5. Content Calendar Preview */}
+        <section aria-label="Content Calendar Preview">
+          <ContentCalendarPreview posts={socialPosts} />
+        </section>
+
+        {/* 6. Analytics & Performance Charts */}
         <section aria-label="Performance Analytics">
-          <AnalyticsCharts />
+          <AnalyticsCharts
+            eventAnalytics={analytics?.eventAnalytics ?? []}
+            socialPosts={socialPosts}
+            socialMetricsAvailable={analytics?.socialMetricsAvailable ?? false}
+            socialMetricsReason={analytics?.socialMetricsReason ?? null}
+          />
+        </section>
+
+        {/* 7. Task & Milestone Tracking */}
+        <section aria-label="Task and Milestone Tracking">
+          <AdminTaskTrackingSection />
         </section>
       </div>
     </div>

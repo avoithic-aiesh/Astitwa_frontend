@@ -1,13 +1,39 @@
-export type UserRole = "MEMBER" | "ADMIN" | "SUPER_ADMIN";
+/**
+ * SUPER_ADMIN: platform operators (no organization).
+ * ADMIN: organization accounts (one is the owner).
+ * EMPLOYEE: organization staff who work on assigned tasks.
+ * MEMBER: attendees (no organization).
+ */
+export type UserRole = "MEMBER" | "EMPLOYEE" | "ADMIN" | "SUPER_ADMIN";
+
+/** Roles an organization can give its own staff. */
+export type OrganizationRole = Extract<UserRole, "EMPLOYEE" | "ADMIN">;
 
 export type UserStatus = "ACTIVE" | "SUSPENDED";
 
+export type OrganizationVerificationStatus =
+  | "PENDING"
+  | "VERIFIED"
+  | "REJECTED"
+  | "SUSPENDED";
+
 export type User = {
   id: string;
+  organizationId?: string | null;
+  organizationName?: string | null;
+  organizationVerificationStatus?: OrganizationVerificationStatus | null;
   fullName: string;
   email: string;
   role: UserRole;
   status: UserStatus;
+  /** True for the admin who registered (and owns) the organization. */
+  isOwner?: boolean;
+  /** Private: shown to the user and their organization's admins only. */
+  phone?: string | null;
+  /** API path of the profile photo (use backendUrl), or null. */
+  avatarUrl?: string | null;
+  /** Reminder and update emails; security emails are always sent. */
+  emailNotifications?: boolean;
   createdAt?: string;
 };
 
@@ -15,9 +41,15 @@ export type EventStatus = "DRAFT" | "PUBLISHED" | "CANCELLED";
 
 export type Event = {
   id: string;
+  organizationId?: string | null;
+  organizationName?: string | null;
+  /** True when the organizing organization is verified by the platform. */
+  organizationVerified?: boolean;
   title: string;
   description: string;
   venue: string;
+  address: string | null;
+  city: string | null;
   startsAt: string;
   endsAt: string;
   capacity: number;
@@ -32,6 +64,53 @@ export type Event = {
   imageUrl?: string | null;
 };
 
+// Mirrors EVENT_CATEGORIES in the backend's models/Event.js. Keep both in sync.
+export const EVENT_CATEGORIES = [
+  "Workshop",
+  "Seminar",
+  "Cultural",
+  "Concert",
+  "Sports",
+  "Competition",
+  "Meetup",
+  "Volunteering",
+  "Other",
+] as const;
+
+// --- Contract: AI event draft (POST /ai/event-draft) ---
+
+export type EventDraftContext = Partial<{
+  title: string;
+  venue: string;
+  address: string;
+  city: string;
+  startsAt: string;
+  endsAt: string;
+  capacity: number;
+  category: string;
+}>;
+
+/** Drafts are always written in English. */
+export type EventDraftInput = {
+  notes: string;
+  context?: EventDraftContext;
+};
+
+export type EventDraft = {
+  title: string;
+  description: string;
+  category: string | null;
+  tags: string[];
+  /** Filled only when the notes or form state them; otherwise null. */
+  venue: string | null;
+  address: string | null;
+  city: string | null;
+  /** Nepal local time, "YYYY-MM-DDTHH:mm" (the datetime-local format). */
+  startsAt: string | null;
+  endsAt: string | null;
+  missingInfo: string[];
+};
+
 export type RegistrationRecord = {
   id: string;
   eventId: string;
@@ -42,6 +121,8 @@ export type RegistrationRecord = {
 export type Registration = {
   id: string;
   registeredAt: string;
+  attended?: boolean;
+  attendedAt?: string | null;
   event: Pick<
     Event,
     "id" | "title" | "venue" | "startsAt" | "endsAt" | "status"
@@ -201,7 +282,7 @@ export const TASK_PRIORITY_LABELS: Record<TaskPriority, string> = {
 export type Task = {
   id: string;
   eventId: string;
-  eventTitle?: string;
+  eventTitle?: string | null;
   title: string;
   description: string;
   status: TaskStatus;
@@ -210,10 +291,23 @@ export type Task = {
   assigneeName: string | null;
   dueDate: string | null;
   isOverdue: boolean;
+  createdBy?: string | null;
+  /** Name of the admin who created the task (on the assignee's board). */
+  creatorName?: string | null;
+  eventStartsAt?: string | null;
   createdAt: string;
   updatedAt: string;
   completedAt: string | null;
+  /** Feedback from the latest review (set when changes were requested). */
+  reviewNote?: string | null;
+  reviewedAt?: string | null;
 };
+
+/** An admin's decision on a task submitted for review. */
+export type TaskReviewDecision = "APPROVE" | "REQUEST_CHANGES";
+
+/** Name used by the admin dashboard task tracking; same shape as Task. */
+export type EventTask = Task;
 
 export type TaskInput = {
   title: string;
@@ -242,10 +336,14 @@ export type WorkloadRow = {
   completed: number;
 };
 
+/** Name used by the admin dashboard; same shape as WorkloadRow. */
+export type TeamWorkloadItem = WorkloadRow;
+
 // --- Contract: Schedule Conflict ---
 
 export type ScheduleConflict = {
-  id: string;
+  /** null when the clashing event belongs to another organization (its details stay private). */
+  id: string | null;
   title: string;
   startsAt: string;
   endsAt: string;

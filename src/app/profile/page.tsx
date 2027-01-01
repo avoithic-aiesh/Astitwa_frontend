@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/components/auth/AuthContext";
 import LoadingState from "@/components/common/LoadingState";
+import ProfileSettings from "@/components/profile/ProfileSettings";
+import UserAvatar from "@/components/profile/UserAvatar";
 
 export default function ProfilePage() {
   const { user, loading } = useAuth();
@@ -53,15 +55,13 @@ export default function ProfilePage() {
           </h1>
 
           <p className="mt-2 text-sm text-muted">
-            View your account information.
+            View and update your account information.
           </p>
         </div>
 
         <section className="rounded-3xl border border-border bg-surface p-6 shadow-sm md:p-8">
           <div className="mb-8 flex items-center gap-4 border-b border-border pb-6">
-            <div className="flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-br from-primary to-secondary text-2xl font-bold text-white">
-              {user.fullName.charAt(0).toUpperCase()}
-            </div>
+            <UserAvatar user={user} size="lg" />
 
             <div>
               <h2 className="text-xl font-semibold text-foreground">
@@ -90,6 +90,13 @@ export default function ProfilePage() {
             </div>
 
             <div>
+              <p className="text-sm text-muted">Phone</p>
+              <p className="mt-1 font-medium text-foreground">
+                {user.phone || "Not added"}
+              </p>
+            </div>
+
+            <div>
               <p className="text-sm text-muted">Account Role</p>
               <p className="mt-1 font-medium text-foreground">
                 {roleLabel}
@@ -111,6 +118,8 @@ export default function ProfilePage() {
             </div>
           </div>
         </section>
+
+        <ProfileSettings />
 
         <div className="mt-6">
           <Link

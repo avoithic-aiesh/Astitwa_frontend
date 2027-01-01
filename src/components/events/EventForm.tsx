@@ -3,7 +3,15 @@
 import Image from "next/image";
 import { useState, type ChangeEvent, type FormEvent } from "react";
 import { CalendarDaysIcon } from "@/components/dashboard/icons/AdminIcons";
-import type { Event, EventStatus, ScheduleConflict } from "@/lib/types";
+import {
+  EVENT_CATEGORIES,
+  type Event,
+  type EventDraft,
+  type EventDraftContext,
+  type EventStatus,
+  type ScheduleConflict,
+} from "@/lib/types";
+import AiDescriptionField from "./AiDescriptionField";
 import {
   createEvent,
   deleteEvent,
@@ -11,6 +19,9 @@ import {
   type CreateEventData,
 } from "@/lib/admin";
 import { checkScheduleConflict } from "@/lib/events";
+import { useAuth } from "@/components/auth/AuthContext";
+import { canPublishEvents } from "@/lib/roles";
+import { ACCEPTED_IMAGE_ACCEPT, imageFileProblem, uploadImage } from "@/lib/media";
 
 type Props = {
   event?: Event;
@@ -27,7 +38,15 @@ type FormValues = {
   capacity: string;
   status: EventStatus;
   photoUrl: string;
+  category: string;
+  /** Comma-separated in the input; sent as a list. */
+  tags: string;
 };
+
+function parseTags(text: string): string[] {
+  const tags = text.split(",").map((tag) => tag.trim()).filter(Boolean);
+  return Array.from(new Set(tags));
+}
 
 function toLocalDateTime(value: string): string {
   const date = new Date(value);
@@ -77,6 +96,8 @@ export default function EventForm({ event, onSuccess, onDeleted }: Props) {
       event?.image ||
       (event?.images && event.images.length > 0 ? event.images[0] : "") ||
       "",
+    category: event?.category ?? "",
+    tags: (event?.tags ?? []).join(", "),
   });
 
   const [error, setError] = useState("");
@@ -85,6 +106,10 @@ export default function EventForm({ event, onSuccess, onDeleted }: Props) {
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [hasConflict, setHasConflict] = useState(false);
   const [conflicts, setConflicts] = useState<ScheduleConflict[]>([]);
+
+  const { user } = useAuth();
+  // Unverified organizations can keep drafts but not make events public.
+  const canPublish = canPublishEvents(user);
 
   const isEditing = Boolean(event);
   const statusOptions: EventStatus[] = event
@@ -98,13 +123,43 @@ export default function EventForm({ event, onSuccess, onDeleted }: Props) {
     }));
   }
 
+  // Only fields the admin already filled are sent to the AI as context.
+  function buildAiContext(): EventDraftContext {
+    const context: EventDraftContext = {};
+    const text = ["title", "venue", "startsAt", "endsAt", "category"] as const;
+    for (const key of text) {
+      const value = values[key].trim();
+      if (value) context[key] = value;
+    }
+    const capacity = Number(values.capacity);
+    if (Number.isInteger(capacity) && capacity > 0) context.capacity = capacity;
+    return context;
+  }
+
+  // Puts a reviewed AI draft into the form. The organizer's title and the
+  // capacity are never changed, other fields only when the AI suggested a
+  // value, and nothing is saved.
+  function applyDraft(draft: EventDraft) {
+    setValues((previous) => ({
+      ...previous,
+      description: draft.description,
+      ...(draft.category ? { category: draft.category } : {}),
+      ...(draft.tags.length > 0 ? { tags: draft.tags.join(", ") } : {}),
+      ...(draft.venue ? { venue: draft.venue } : {}),
+      ...(draft.startsAt ? { startsAt: draft.startsAt } : {}),
+      ...(draft.endsAt ? { endsAt: draft.endsAt } : {}),
+    }));
+  }
+
   async function handlePhotoUpload(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
 
     if (!file) return;
 
-    if (!file.type.startsWith("image/")) {
-      setError("Please choose an image file for the event photo.");
+    const problem = imageFileProblem(file);
+    if (problem) {
+      setError(problem);
+      e.target.value = "";
       return;
     }
 
@@ -112,24 +167,8 @@ export default function EventForm({ event, onSuccess, onDeleted }: Props) {
     setError("");
 
     try {
-      const formData = new FormData();
-
-      formData.append("file", file);
-
-      const response = await fetch("/api/uploads", {
-        method: "POST",
-        body: formData,
-      });
-      const body = (await response.json()) as {
-        url?: string;
-        error?: string;
-      };
-
-      if (!response.ok || !body.url) {
-        throw new Error(body.error ?? "Could not upload the image.");
-      }
-
-      setValues((previous) => ({ ...previous, photoUrl: body.url as string }));
+      const url = await uploadImage(file);
+      setValues((previous) => ({ ...previous, photoUrl: url }));
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Could not upload the image."
@@ -167,6 +206,13 @@ export default function EventForm({ event, onSuccess, onDeleted }: Props) {
       capacity < 1
     ) {
       return "Capacity must be a positive whole number.";
+    }
+
+    const tags = parseTags(values.tags);
+
+    if (tags.length > 10) return "Use at most 10 tags.";
+    if (tags.some((tag) => tag.length > 30)) {
+      return "Each tag must be 30 characters or fewer.";
     }
 
     const photo = values.photoUrl.trim();
@@ -245,6 +291,8 @@ export default function EventForm({ event, onSuccess, onDeleted }: Props) {
       startsAt: new Date(values.startsAt).toISOString(),
       endsAt: new Date(values.endsAt).toISOString(),
       capacity: Number(values.capacity),
+      category: values.category || null,
+      tags: parseTags(values.tags),
       status: values.status,
       ...(photo ? { imageUrl: photo } : {}),
     };
@@ -323,19 +371,68 @@ export default function EventForm({ event, onSuccess, onDeleted }: Props) {
         />
       </div>
 
-      <div>
-        <label htmlFor="description" className={labelClass}>
-          Event Description
-        </label>
-        <textarea
-          id="description"
-          value={values.description}
-          onChange={(e) => handleChange("description", e.target.value)}
-          className={inputClass}
-          placeholder="Describe your event"
-          rows={4}
-          disabled={saving}
-        />
+      <AiDescriptionField
+        id="description"
+        value={values.description}
+        onChange={(value) => handleChange("description", value)}
+        context={buildAiContext()}
+        current={{
+          description: values.description,
+          category: values.category,
+          tags: values.tags,
+          venue: values.venue,
+          startsAt: values.startsAt,
+          endsAt: values.endsAt,
+        }}
+        onApply={applyDraft}
+        disabled={saving}
+        inputClass={inputClass}
+      />
+
+      <div className="grid gap-6 sm:grid-cols-2">
+        <div>
+          <label htmlFor="category" className={labelClass}>
+            Category
+          </label>
+          <select
+            id="category"
+            value={values.category}
+            onChange={(e) => handleChange("category", e.target.value)}
+            className={inputClass}
+            disabled={saving}
+          >
+            <option value="">None</option>
+            {/* Keep an older category that is not in the list, so editing does not drop it. */}
+            {values.category &&
+              !(EVENT_CATEGORIES as readonly string[]).includes(values.category) && (
+                <option value={values.category}>{values.category}</option>
+              )}
+            {EVENT_CATEGORIES.map((category) => (
+              <option key={category} value={category}>
+                {category}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div>
+          <label htmlFor="tags" className={labelClass}>
+            Tags
+          </label>
+          <input
+            id="tags"
+            type="text"
+            value={values.tags}
+            onChange={(e) => handleChange("tags", e.target.value)}
+            className={inputClass}
+            placeholder="e.g. tech, beginners"
+            aria-describedby="tags-help"
+            disabled={saving}
+          />
+          <p id="tags-help" className="mt-1 text-xs text-muted">
+            Separate tags with commas. Up to 10, each up to 30 characters.
+          </p>
+        </div>
       </div>
 
       <div>
@@ -449,13 +546,25 @@ export default function EventForm({ event, onSuccess, onDeleted }: Props) {
             onChange={(e) => handleChange("status", e.target.value)}
             className={inputClass}
             disabled={saving}
+            aria-describedby={canPublish ? undefined : "status-publish-hint"}
           >
             {statusOptions.map((status) => (
-              <option key={status} value={status}>
+              <option
+                key={status}
+                value={status}
+                disabled={
+                  status === "PUBLISHED" && !canPublish && event?.status !== "PUBLISHED"
+                }
+              >
                 {statusLabels[status]}
               </option>
             ))}
           </select>
+          {!canPublish && (
+            <p id="status-publish-hint" className="mt-1 text-xs text-muted">
+              Publishing is available once your organization is verified.
+            </p>
+          )}
         </div>
       </div>
 
@@ -469,7 +578,7 @@ export default function EventForm({ event, onSuccess, onDeleted }: Props) {
           </span>
         </div>
         <p className="mb-3 text-xs text-muted">
-          Upload a poster (JPG, PNG, WebP, GIF up to 5 MB), or paste a hosted
+          Upload a poster (JPEG, PNG or WebP up to 5 MB), or paste a hosted
           image URL below.
         </p>
 
@@ -508,7 +617,7 @@ export default function EventForm({ event, onSuccess, onDeleted }: Props) {
               {uploadingPhoto ? "Uploading..." : "Upload Photo"}
               <input
                 type="file"
-                accept="image/*"
+                accept={ACCEPTED_IMAGE_ACCEPT}
                 onChange={handlePhotoUpload}
                 className="hidden"
                 disabled={saving || uploadingPhoto}

@@ -6,6 +6,7 @@ import { useEffect, useState, type FormEvent } from "react";
 
 import { useAuth } from "@/components/auth/AuthContext";
 import AuthField from "@/components/auth/AuthField";
+import { homePathFor } from "@/lib/roles";
 
 const EMAIL_RE = /^\S+@\S+\.\S+$/;
 
@@ -21,8 +22,7 @@ export default function SignupForm() {
   useEffect(() => {
     if (authLoading || !user) return;
 
-    const isAdmin = user.role === "ADMIN" || user.role === "SUPER_ADMIN";
-    router.replace(isAdmin ? "/admin" : "/");
+    router.replace(homePathFor(user));
   }, [user, authLoading, router]);
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
