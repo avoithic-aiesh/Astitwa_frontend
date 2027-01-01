@@ -18,6 +18,8 @@ type AuthState = {
   login: (email: string, password: string) => Promise<User>;
   signup: (name: string, email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
+  /** Replaces the signed-in user, e.g. after the profile was edited. */
+  setCurrentUser: (user: User) => void;
 };
 
 const AuthContext = createContext<AuthState | null>(null);
@@ -25,6 +27,8 @@ const AuthContext = createContext<AuthState | null>(null);
 function isProtectedPath(pathname: string): boolean {
   return (
     pathname.startsWith("/admin") ||
+    pathname.startsWith("/platform") ||
+    pathname.startsWith("/employee") ||
     pathname === "/my-events"
   );
 }
@@ -107,6 +111,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await auth.logout();
       setUser(null);
     },
+
+    setCurrentUser: setUser,
   };
 
   return (
