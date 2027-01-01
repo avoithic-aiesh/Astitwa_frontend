@@ -12,6 +12,7 @@ import EmptyState from "@/components/common/EmptyState";
 
 import { getEvents } from "@/lib/events";
 import { isUpcoming } from "@/lib/format";
+import { isOrganizationAdmin, isSuperAdmin } from "@/lib/roles";
 import type { Event } from "@/lib/types";
 
 export default function Home() {
@@ -76,7 +77,8 @@ export default function Home() {
     };
   }, [fetchUpcomingEvents]);
 
-  const isAdmin = user?.role === "ADMIN" || user?.role === "SUPER_ADMIN";
+  const isAdmin = isOrganizationAdmin(user);
+  const isPlatformAdmin = isSuperAdmin(user);
 
   const heroButton =
     "inline-flex min-h-12 items-center rounded-lg bg-primary px-8 text-sm font-semibold text-white transition-colors hover:bg-primary-hover";
@@ -125,6 +127,10 @@ export default function Home() {
             ) : isAdmin ? (
               <Link href="/admin" className={heroButton}>
                 Admin Dashboard
+              </Link>
+            ) : isPlatformAdmin ? (
+              <Link href="/platform" className={heroButton}>
+                Platform Console
               </Link>
             ) : null}
           </div>
@@ -206,10 +212,10 @@ export default function Home() {
               of attendance with ease.
             </p>
             <Link
-              href={isAdmin ? "/admin" : "/login"}
+              href={isAdmin ? "/admin" : "/login?next=%2Fadmin"}
               className="mt-2 inline-flex min-h-11 items-center rounded-lg border border-primary/40 px-6 text-sm font-semibold text-primary transition-colors hover:bg-primary hover:text-white"
             >
-              {isAdmin ? "Open Dashboard" : "Login"}
+              {isAdmin ? "Open Dashboard" : "Organizer Login"}
             </Link>
           </div>
         </div>
